@@ -1,4 +1,4 @@
-import Navbar from "../Navbar";
+import Navbar from "../LandingPageNavbar";
 import Footer from "../Footer";
 import CpanelBanner from "./Banner";
 import CPanelHosting from "./feature";

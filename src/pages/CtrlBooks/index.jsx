@@ -9,8 +9,9 @@ import ProductSection from "./ProductSection";
 import TestimonialsSection from "./TestimonialsSection";
 import StatsSection from "./StatsSection";
 import FaqCtaSection from "./FaqCtaSection";
-import Navbar from "../../LandingPage/Navbar";
+
 import Footer from "../../LandingPage/Footer";
+import Navbar from "../../LandingPage/LandingPageNavbar";
 
 function Index() {
   const [showEnquiry, setShowEnquiry] = useState(false);

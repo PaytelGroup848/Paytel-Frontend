@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import {
   Check,
   X,
@@ -35,7 +34,6 @@ const comparisonData = {
         fullMigration: true,
         emailMigration: true,
         dbMigration: true,
-        // appMigration removed
       },
     },
     {
@@ -87,7 +85,6 @@ const comparisonData = {
       },
     },
   ],
-  // App migration row removed from featureLabels
   featureLabels: {
     nvme: "NVMe Servers",
     websites: "Website Hosting Limit",
@@ -105,11 +102,13 @@ const FeatureIndicator = ({ status, highlight }) => {
   if (status === true) {
     return (
       <div
-        className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-          highlight ? "bg-indigo-50 ring-1 ring-indigo-100" : "bg-emerald-50 ring-1 ring-emerald-100"
-        }`}
+        className={`w-6 h-6 rounded-lg flex items-center justify-center ${highlight ? "bg-indigo-50 ring-1 ring-indigo-100" : "bg-emerald-50 ring-1 ring-emerald-100"}`}
       >
-        <Check size={12} className={highlight ? "text-indigo-500" : "text-emerald-500"} strokeWidth={2.5} />
+        <Check
+          size={12}
+          className={highlight ? "text-indigo-500" : "text-emerald-500"}
+          strokeWidth={2.5}
+        />
       </div>
     );
   }
@@ -121,7 +120,9 @@ const FeatureIndicator = ({ status, highlight }) => {
     );
   }
   return (
-    <span className={`text-sm font-semibold ${status === "Free" ? "text-emerald-600" : "text-amber-600"}`}>
+    <span
+      className={`text-sm font-semibold ${status === "Free" ? "text-emerald-600" : "text-amber-600"}`}
+    >
       {status}
     </span>
   );
@@ -131,40 +132,34 @@ export default function ComparisonTable() {
   return (
     <section className="w-full bg-gradient-to-b from-slate-50/40 via-white to-slate-50/40 py-2 md:py-3 px-4 sm:px-2 lg:px-6">
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
+        @keyframes tableFadeUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .table-animate-up { animation: tableFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; opacity: 0; }
       `}</style>
 
-      <div className="max-w-7xl mx-auto" style={{ fontFamily: "'Inter', sans-serif" }}>
+      <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
-          viewport={{ once: true }}
-          className="text-center max-w-2xl mx-auto mb-3 md:mb-4"
-        >
-
-          <h2
-            className=" max-w-7x1 mx-auto text-[3rem] sm:text-3xl md:text-[1.8rem] text-slate-900 mb-1.5 leading-tight"
-            style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700, letterSpacing: "-0.015em" }}
-          >
-           Cloudedata vs Others: Who delivers more value?{" "}
+        <div className="table-animate-up text-center max-w-2xl mx-auto mb-3 md:mb-4">
+          <h2 className="max-w-7x1 mx-auto text-[3rem] sm:text-3xl md:text-[1.8rem] text-slate-900 mb-1.5 leading-tight font-bold tracking-tight">
+            Cloudedata vs Others: Who delivers more value?{" "}
           </h2>
           <p className="text-[14px] md:text-[16px] text-slate-700 leading-relaxed font-normal max-w-2x1 mx-auto">
-         We’ve compared MilesWeb with leading web hosting providers to help you make the smarter choice. </p>
-        </motion.div>
+            We’ve compared Cloudedata with leading web hosting providers to help
+            you make the smarter choice.{" "}
+          </p>
+        </div>
 
         {/* Table */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15, ease: "easeOut" }}
-          viewport={{ once: true }}
-          className="relative rounded-[1.25rem] p-[1px] overflow-hidden"
+        <div
+          className="table-animate-up relative rounded-[1.25rem] p-[1px] overflow-hidden"
           style={{
+            animationDelay: "0.15s",
             background:
               "linear-gradient(155deg, #e7e8ee 0%, #ffffff 30%, #f1f2f6 55%, #ffffff 80%, #e7e8ee 100%)",
-            boxShadow: "0 24px 60px -18px rgba(30,32,46,0.18), 0 4px 14px -4px rgba(30,32,46,0.08)",
+            boxShadow:
+              "0 24px 60px -18px rgba(30,32,46,0.18), 0 4px 14px -4px rgba(30,32,46,0.08)",
           }}
         >
           <div className="bg-white rounded-[1.2rem] overflow-hidden">
@@ -173,7 +168,6 @@ export default function ComparisonTable() {
                 <thead>
                   <tr className="border-b border-slate-100">
                     <th className="p-2 md:p-2.5 text-left w-[200px] align-bottom">
-                      {/* Increased font size for "Features compared" */}
                       <span className="text-[13px] font-semibold text-slate-500 uppercase tracking-[0.18em]">
                         Features compared
                       </span>
@@ -182,9 +176,7 @@ export default function ComparisonTable() {
                     {comparisonData.companies.map((company, idx) => (
                       <th
                         key={idx}
-                        className={`p-2 md:p-2.5 text-center align-top border-l border-slate-100 transition-colors duration-300 ${
-                          company.highlight ? "bg-indigo-50/25" : ""
-                        }`}
+                        className={`p-2 md:p-2.5 text-center align-top border-l border-slate-100 transition-colors duration-300 ${company.highlight ? "bg-indigo-50/25" : ""}`}
                       >
                         <div className="flex flex-col items-center">
                           {company.highlight && (
@@ -198,33 +190,25 @@ export default function ComparisonTable() {
                               src={company.image}
                               alt={company.name}
                               className="w-28 h-7 md:w-32 md:h-8 rounded-xl object-contain mb-1.5"
+                              loading="lazy"
+                              decoding="async"
                             />
                           ) : (
                             <div
-                              className={`w-8 h-8 rounded-xl flex items-center justify-center text-[13px] tracking-tight mb-1.5 ${
-                                company.highlight
-                                  ? "bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-200"
-                                  : "bg-slate-100 text-slate-600"
-                              }`}
-                              style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}
+                              className={`w-8 h-8 rounded-xl flex items-center justify-center text-[13px] tracking-tight mb-1.5 ${company.highlight ? "bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-md shadow-indigo-200" : "bg-slate-100 text-slate-600"} font-bold`}
                             >
                               {company.logo}
                             </div>
                           )}
 
-                          {/* Company name increased to text-base */}
                           <h3
-                            className={`text-base tracking-tight mb-0.5 ${
-                              company.highlight ? "text-indigo-600" : "text-slate-800"
-                            }`}
-                            style={{ fontFamily: "'DM Sans', sans-serif", fontWeight: 700 }}
+                            className={`text-base tracking-tight mb-0.5 font-bold ${company.highlight ? "text-indigo-600" : "text-slate-800"}`}
                           >
                             {company.name}
                           </h3>
-
-                          {/* Tagline increased to text-xs */}
-                          <p className="text-xs text-slate-500 font-normal mb-1">{company.tagline}</p>
-
+                          <p className="text-xs text-slate-500 font-normal mb-1">
+                            {company.tagline}
+                          </p>
                           <div className="flex items-center gap-1 text-xs text-slate-500">
                             <Globe size={12} />
                             <span>{company.origin}</span>
@@ -241,9 +225,10 @@ export default function ComparisonTable() {
                     <td colSpan={4} className="px-2.5 py-1">
                       <div className="flex items-center gap-2">
                         <div className="w-5 h-5 rounded-md bg-amber-50 flex items-center justify-center ring-1 ring-amber-100">
-                          <span className="text-amber-500 text-[11px] font-semibold">₹</span>
+                          <span className="text-amber-500 text-[11px] font-semibold">
+                            ₹
+                          </span>
                         </div>
-                        {/* Pricing header text increased */}
                         <span className="text-[12px] font-semibold text-slate-500 uppercase tracking-[0.14em]">
                           Pricing Details
                         </span>
@@ -254,20 +239,17 @@ export default function ComparisonTable() {
                   {/* Offer Price Row */}
                   <tr className="border-b border-slate-50 hover:bg-slate-50/30 transition-colors">
                     <td className="px-2.5 py-1">
-                      <span className="text-[14px] text-slate-700 font-medium">Introductory price</span>
+                      <span className="text-[14px] text-slate-700 font-medium">
+                        Introductory price
+                      </span>
                     </td>
                     {comparisonData.companies.map((company, idx) => (
                       <td
                         key={idx}
-                        className={`px-2.5 py-1 text-center border-l border-slate-100 ${
-                          company.highlight ? "bg-indigo-50/15" : ""
-                        }`}
+                        className={`px-2.5 py-1 text-center border-l border-slate-100 ${company.highlight ? "bg-indigo-50/15" : ""}`}
                       >
-                        {/* Offer price increased to text-xl */}
                         <span
-                          className={`text-xl md:text-2xl font-bold ${
-                            company.highlight ? "text-indigo-600" : "text-slate-900"
-                          }`}
+                          className={`text-xl md:text-2xl font-bold ${company.highlight ? "text-indigo-600" : "text-slate-900"}`}
                         >
                           {company.price.offer}
                         </span>
@@ -278,35 +260,30 @@ export default function ComparisonTable() {
                   {/* Renewal Price Row */}
                   <tr className="border-b border-slate-200 hover:bg-slate-50/30 transition-colors">
                     <td className="px-2.5 py-1">
-                      <span className="text-[14px] text-slate-700 font-medium">Renewal price</span>
+                      <span className="text-[14px] text-slate-700 font-medium">
+                        Renewal price
+                      </span>
                     </td>
                     {comparisonData.companies.map((company, idx) => (
                       <td
                         key={idx}
-                        className={`px-2.5 py-1 text-center border-l border-slate-100 ${
-                          company.highlight ? "bg-indigo-50/15" : ""
-                        }`}
+                        className={`px-2.5 py-1 text-center border-l border-slate-100 ${company.highlight ? "bg-indigo-50/15" : ""}`}
                       >
                         <div className="flex flex-col items-center gap-0.5">
-                          {/* Renewal price increased to text-lg */}
                           <span
-                            className={`text-lg font-semibold ${
-                              company.highlight
-                                ? "text-indigo-600"
-                                : company.price.increase
-                                ? "text-slate-600"
-                                : "text-slate-800"
-                            }`}
+                            className={`text-lg font-semibold ${company.highlight ? "text-indigo-600" : company.price.increase ? "text-slate-600" : "text-slate-800"}`}
                           >
                             {company.price.renewal}
                           </span>
                           {company.price.renewalNote && (
                             <span
-                              className={`text-[11px] font-medium flex items-center gap-1 ${
-                                company.price.increase ? "text-slate-900" : "text-emerald-600"
-                              }`}
+                              className={`text-[11px] font-medium flex items-center gap-1 ${company.price.increase ? "text-slate-900" : "text-emerald-600"}`}
                             >
-                              {company.price.increase ? <ArrowUp size={9} /> : <Check size={9} strokeWidth={3} />}
+                              {company.price.increase ? (
+                                <ArrowUp size={9} />
+                              ) : (
+                                <Check size={9} strokeWidth={3} />
+                              )}
                               {company.price.renewalNote}
                             </span>
                           )}
@@ -320,7 +297,6 @@ export default function ComparisonTable() {
                     <td colSpan={4} className="px-2.5 py-1">
                       <div className="flex items-center gap-2">
                         <Zap size={13} className="text-indigo-400" />
-                        {/* Feature header increased */}
                         <span className="text-[12px] font-semibold text-slate-500 uppercase tracking-[0.14em]">
                           Feature Comparison
                         </span>
@@ -328,32 +304,34 @@ export default function ComparisonTable() {
                     </td>
                   </tr>
 
-                  {/* Feature Rows (appMigration removed) */}
-                  {Object.entries(comparisonData.featureLabels).map(([key, label], idx) => (
-                    <tr
-                      key={key}
-                      className={`border-b border-slate-50 transition-colors duration-200 hover:bg-slate-50/40 ${
-                        idx % 2 === 0 ? "bg-white" : "bg-slate-50/20"
-                      }`}
-                    >
-                      <td className="px-2.5 py-1">
-                        {/* Feature label font increased to text-sm */}
-                        <span className="text-sm text-slate-700 font-medium">{label}</span>
-                      </td>
-                      {comparisonData.companies.map((company, cIdx) => (
-                        <td
-                          key={cIdx}
-                          className={`px-2.5 py-1 text-center border-l border-slate-100 ${
-                            company.highlight ? "bg-indigo-50/15" : ""
-                          }`}
-                        >
-                          <div className="flex justify-center">
-                            <FeatureIndicator status={company.features[key]} highlight={company.highlight} />
-                          </div>
+                  {/* Feature Rows */}
+                  {Object.entries(comparisonData.featureLabels).map(
+                    ([key, label], idx) => (
+                      <tr
+                        key={key}
+                        className={`border-b border-slate-50 transition-colors duration-200 hover:bg-slate-50/40 ${idx % 2 === 0 ? "bg-white" : "bg-slate-50/20"}`}
+                      >
+                        <td className="px-2.5 py-1">
+                          <span className="text-sm text-slate-700 font-medium">
+                            {label}
+                          </span>
                         </td>
-                      ))}
-                    </tr>
-                  ))}
+                        {comparisonData.companies.map((company, cIdx) => (
+                          <td
+                            key={cIdx}
+                            className={`px-2.5 py-1 text-center border-l border-slate-100 ${company.highlight ? "bg-indigo-50/15" : ""}`}
+                          >
+                            <div className="flex justify-center">
+                              <FeatureIndicator
+                                status={company.features[key]}
+                                highlight={company.highlight}
+                              />
+                            </div>
+                          </td>
+                        ))}
+                      </tr>
+                    ),
+                  )}
 
                   {/* CTA Row */}
                   <tr>
@@ -361,20 +339,13 @@ export default function ComparisonTable() {
                     {comparisonData.companies.map((company, idx) => (
                       <td
                         key={idx}
-                        className={`px-2.5 py-1.5 text-center border-l border-slate-100 ${
-                          company.highlight ? "bg-indigo-50/15" : ""
-                        }`}
+                        className={`px-2.5 py-1.5 text-center border-l border-slate-100 ${company.highlight ? "bg-indigo-50/15" : ""}`}
                       >
                         <button
                           onClick={() => (window.location.href = "/pricing")}
-                          className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl text-sm font-medium tracking-tight transition-all duration-300 hover:-translate-y-0.5 ${
-                            company.highlight
-                              ? "bg-slate-900 hover:bg-slate-800 text-white shadow-lg shadow-slate-900/20 hover:shadow-xl"
-                              : "bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-800"
-                          }`}
+                          className={`inline-flex items-center gap-1 px-4 py-2 rounded-xl text-sm font-medium tracking-tight transition-all duration-300 hover:-translate-y-0.5 ${company.highlight ? "bg-slate-900 hover:bg-slate-800 text-white shadow-lg shadow-slate-900/20 hover:shadow-xl" : "bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-800"}`}
                         >
-                          Get started
-                          <ChevronRight size={14} />
+                          Get started <ChevronRight size={14} />
                         </button>
                       </td>
                     ))}
@@ -383,24 +354,22 @@ export default function ComparisonTable() {
               </table>
             </div>
           </div>
-        </motion.div>
+        </div>
 
         {/* Footer Disclaimer */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.5 }}
-          viewport={{ once: true }}
-          className="mt-4 text-center max-w-2xl mx-auto"
+        <div
+          className="table-animate-up mt-4 text-center max-w-2xl mx-auto"
+          style={{ animationDelay: "0.4s" }}
         >
           <div className="inline-flex items-start gap-2 bg-amber-50/70 border border-amber-100 rounded-xl px-3 py-2">
             <Info size={14} className="text-amber-400 shrink-0 mt-0.5" />
             <p className="text-[12px] text-amber-700 text-left leading-relaxed font-normal">
-              Prices are indicative and based on publicly available information at the time of comparison.
-              Actual prices may vary depending on plan duration, offers, region, and applicable taxes.
+              Prices are indicative and based on publicly available information
+              at the time of comparison. Actual prices may vary depending on
+              plan duration, offers, region, and applicable taxes.
             </p>
           </div>
-        </motion.div>
+        </div>
       </div>
     </section>
   );

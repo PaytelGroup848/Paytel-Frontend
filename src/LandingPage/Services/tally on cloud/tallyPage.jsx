@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import Navbar from "../../Navbar";
+import Navbar from "../../LandingPageNavbar";
 import Footer from "../../Footer";
 import Banner from "./Banner";
 import Feature from "./Feature";

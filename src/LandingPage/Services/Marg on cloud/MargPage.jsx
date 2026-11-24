@@ -1,4 +1,4 @@
-import Navbar from "../../Navbar";
+import Navbar from "../../LandingPageNavbar";
 import Footer from "../../Footer";
 import Banner from "./Banner";
 import Feature from "./features";

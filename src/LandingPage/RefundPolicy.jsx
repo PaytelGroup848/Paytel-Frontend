@@ -1,5 +1,5 @@
 import { Shield, Globe, Users, Server, Lock, Mail, ExternalLink, FileText, CreditCard, AlertCircle, RefreshCw, Zap } from 'lucide-react';
-import Navbar from "./Navbar";
+import Navbar from "./LandingPageNavbar";
 import Footer from "./Footer";
 
 export default function RefundPolicy() {

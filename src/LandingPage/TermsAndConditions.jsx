@@ -3,7 +3,7 @@ import {
   Scale, BookOpen, Zap, Cpu, Database, Clock, CreditCard, 
   AlertCircle, FileText 
 } from 'lucide-react';
-import Navbar from "./Navbar";
+import Navbar from "./LandingPageNavbar";
 import Footer from "./Footer";
 
 export default function TermsOfService() {

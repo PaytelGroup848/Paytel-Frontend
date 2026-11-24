@@ -1,5 +1,4 @@
-import { useState, useCallback, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef, useEffect } from "react";
 import axios from "axios";
 import clsx from "clsx";
 import {
@@ -22,8 +21,6 @@ import {
   Mail,
   Package,
   MessageSquare,
-  Star,
-  Sparkles,
 } from "lucide-react";
 import FlagIcon from "../FlagIcon";
 import { COUNTRIES } from "../countries";
@@ -50,6 +47,9 @@ const hostingPlans = [
   "WordPress Hosting",
 ];
 
+const INPUT_CLASS =
+  "w-full rounded-lg border bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:ring-4";
+
 export default function CpanelBanner() {
   const [form, setForm] = useState({
     name: "",
@@ -58,6 +58,7 @@ export default function CpanelBanner() {
     plan: "",
     message: "",
   });
+
   const [selectedCountry, setSelectedCountry] = useState(COUNTRIES[0]);
   const [countryOpen, setCountryOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState("");
@@ -66,129 +67,175 @@ export default function CpanelBanner() {
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
+
   const countryDropRef = useRef(null);
 
-  // Close country dropdown on outside click
+  // Close country dropdown when clicking outside
   useEffect(() => {
-    const close = (e) => {
-      if (countryDropRef.current && !countryDropRef.current.contains(e.target)) {
+    const closeDropdown = (event) => {
+      if (
+        countryDropRef.current &&
+        !countryDropRef.current.contains(event.target)
+      ) {
         setCountryOpen(false);
         setCountrySearch("");
       }
     };
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
+
+    document.addEventListener("mousedown", closeDropdown);
+
+    return () => {
+      document.removeEventListener("mousedown", closeDropdown);
+    };
   }, []);
 
-  // Filter countries based on search
+  // Filter countries
+  const searchValue = countrySearch.toLowerCase();
+
   const filteredCountries = COUNTRIES.filter(
-    (c) =>
-      c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
-      c.code.includes(countrySearch)
+    (country) =>
+      country.name.toLowerCase().includes(searchValue) ||
+      country.code.includes(countrySearch),
   );
 
-  // Validation function
-  const validateField = useCallback(
-    (name, value) => {
-      const rules = VALIDATION_RULES[name];
-      if (!rules) return "";
+  // Field validation
+  const validateField = (name, value) => {
+    const rules = VALIDATION_RULES[name];
 
-      if (name === "phone") {
-        if (!value) return rules.messages.required;
-        if (!selectedCountry.pattern.test(value)) return rules.messages.invalid;
-        return "";
+    if (!rules) return "";
+
+    if (name === "phone") {
+      if (!value) return rules.messages.required;
+
+      if (!selectedCountry.pattern.test(value)) {
+        return rules.messages.invalid;
       }
-
-      if (name === "plan") {
-        if (!value) return "Please select a hosting plan";
-        return "";
-      }
-
-      if (rules.required && !value.trim()) return rules.messages.required;
-      if (rules.minLength && value.trim().length < rules.minLength)
-        return rules.messages.minLength;
-      if (rules.maxLength && value.trim().length > rules.maxLength)
-        return rules.messages.maxLength;
-      if (rules.pattern && !rules.pattern.test(value.trim()))
-        return rules.messages.pattern;
 
       return "";
-    },
-    [selectedCountry]
-  );
+    }
 
-  // Handle input changes with real-time validation
-  const handleChange = useCallback(
-    (e) => {
-      const { name, value } = e.target;
+    if (name === "plan") {
+      if (!value) return "Please select a hosting plan";
+      return "";
+    }
 
-      if (name === "phone") {
-        const numericValue = value.replace(/\D/g, "");
-        if (numericValue.length <= selectedCountry.length) {
-          setForm((prev) => ({ ...prev, [name]: numericValue }));
-        }
-      } else {
-        setForm((prev) => ({ ...prev, [name]: value }));
-      }
+    const trimmedValue = value.trim();
 
-      if (success) setSuccess("");
-      if (error) setError("");
+    if (rules.required && !trimmedValue) {
+      return rules.messages.required;
+    }
 
-      setTouched((prev) => {
-        const newTouched = { ...prev, [name]: true };
-        const errorMsg = validateField(
-          name,
-          name === "phone" ? value.replace(/\D/g, "") : value
-        );
-        setErrors((prevErrors) => ({
-          ...prevErrors,
-          [name]: newTouched[name] ? errorMsg : prevErrors[name],
+    if (rules.minLength && trimmedValue.length < rules.minLength) {
+      return rules.messages.minLength;
+    }
+
+    if (rules.maxLength && trimmedValue.length > rules.maxLength) {
+      return rules.messages.maxLength;
+    }
+
+    if (rules.pattern && !rules.pattern.test(trimmedValue)) {
+      return rules.messages.pattern;
+    }
+
+    return "";
+  };
+
+  // Handle input changes
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    let updatedValue = value;
+
+    if (name === "phone") {
+      updatedValue = value.replace(/\D/g, "");
+
+      if (updatedValue.length <= selectedCountry.length) {
+        setForm((prev) => ({
+          ...prev,
+          [name]: updatedValue,
         }));
-        return newTouched;
-      });
-    },
-    [success, error, selectedCountry, validateField]
-  );
+      }
+    } else {
+      setForm((prev) => ({
+        ...prev,
+        [name]: updatedValue,
+      }));
+    }
+
+    if (success) setSuccess("");
+    if (error) setError("");
+
+    setTouched((prev) => ({
+      ...prev,
+      [name]: true,
+    }));
+
+    const errorMessage = validateField(name, updatedValue);
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: errorMessage,
+    }));
+  };
 
   // Validate on blur
-  const handleBlur = useCallback(
-    (e) => {
-      const { name, value } = e.target;
-      setTouched((prev) => ({ ...prev, [name]: true }));
-      const errorMsg = validateField(name, value);
-      setErrors((prev) => ({ ...prev, [name]: errorMsg }));
-    },
-    [validateField]
-  );
+  const handleBlur = (event) => {
+    const { name, value } = event.target;
+
+    setTouched((prev) => ({
+      ...prev,
+      [name]: true,
+    }));
+
+    const errorMessage = validateField(name, value);
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: errorMessage,
+    }));
+  };
 
   // Handle country selection
-  const handleCountrySelect = useCallback((country) => {
+  const handleCountrySelect = (country) => {
     setSelectedCountry(country);
     setCountryOpen(false);
     setCountrySearch("");
-    setForm((prev) => ({ ...prev, phone: "" }));
-    setErrors((prev) => ({ ...prev, phone: "" }));
-  }, []);
 
-  // Full form validation
-  const validateForm = useCallback(() => {
+    setForm((prev) => ({
+      ...prev,
+      phone: "",
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      phone: "",
+    }));
+  };
+
+  // Validate complete form
+  const validateForm = () => {
     const newErrors = {};
     const newTouched = {};
 
     ["name", "email", "phone", "plan"].forEach((key) => {
       newTouched[key] = true;
-      const errorMsg = validateField(key, form[key]);
-      if (errorMsg) newErrors[key] = errorMsg;
+
+      const errorMessage = validateField(key, form[key]);
+
+      if (errorMessage) {
+        newErrors[key] = errorMessage;
+      }
     });
 
     setErrors(newErrors);
     setTouched(newTouched);
-    return Object.keys(newErrors).length === 0;
-  }, [form, validateField]);
 
-  // Handle form submission
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Submit form
+  const handleSubmit = async (event) => {
+    event.preventDefault();
 
     if (!validateForm()) return;
 
@@ -206,14 +253,22 @@ export default function CpanelBanner() {
           product: form.plan,
           message: form.message || "No additional message",
           country: selectedCountry.name,
-        }
+        },
       );
 
       if (response.data.success) {
         setSuccess(
-          "Thank you! Our hosting experts will contact you shortly with a tailored cPanel solution."
+          "Thank you! Our hosting experts will contact you shortly with a tailored cPanel solution.",
         );
-        setForm({ name: "", email: "", phone: "", plan: "", message: "" });
+
+        setForm({
+          name: "",
+          email: "",
+          phone: "",
+          plan: "",
+          message: "",
+        });
+
         setErrors({});
         setTouched({});
       } else {
@@ -227,31 +282,30 @@ export default function CpanelBanner() {
     }
   };
 
-  // Input styling helpers
-  const inputClass =
-    "w-full rounded-lg border bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:ring-4";
-
+  // Input border styling
   const getBorderClass = (fieldName) => {
-    if (errors[fieldName] && touched[fieldName])
+    if (errors[fieldName] && touched[fieldName]) {
       return "border-red-400 focus:border-red-500 focus:ring-red-100";
-    if (touched[fieldName] && !errors[fieldName] && form[fieldName])
+    }
+
+    if (touched[fieldName] && !errors[fieldName] && form[fieldName]) {
       return "border-emerald-400 focus:border-emerald-500 focus:ring-emerald-100";
+    }
+
     return "border-slate-300 focus:border-blue-500 focus:ring-blue-100";
   };
 
   return (
     <section className="relative isolate overflow-hidden bg-white">
-      {/* Background gradient & subtle grid */}
+      {/* Background */}
       <div className="absolute inset-0 -z-10 bg-gradient-to-br from-slate-50 via-blue-50/40 to-indigo-50/20" />
-      <div className="absolute inset-0 -z-10 opacity-20" />
 
-      <div className="relative mx-auto max-w-8xl px-4 py-12 sm:px-6 lg:py-20 lg:px-8">
-        {/* Main two‑column layout */}
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16 items-center">
+      <div className="relative mx-auto max-w-8xl px-4 py-12 sm:px-6 lg:px-8 lg:py-20">
+        <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
           {/* LEFT CONTENT */}
           <div className="space-y-8">
             {/* Badge */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-4 py-1.5 text-xs font-bold uppercase text-blue-600 shadow-sm backdrop-blur">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-white/80 px-4 py-1.5 text-xs font-bold uppercase text-blue-600 shadow-sm">
               <Cloud size={16} />
               <span>cPanel Hosting</span>
             </div>
@@ -265,12 +319,12 @@ export default function CpanelBanner() {
             </h1>
 
             <p className="max-w-xl text-lg leading-relaxed text-slate-600">
-              Deploy your website on blazing‑fast NVMe servers with pre‑installed
-              cPanel, free SSL, automatic backups, and 1‑click app installs.
-              Perfect for freelancers, agencies, and small businesses.
+              Deploy your website on blazing‑fast NVMe servers with
+              pre-installed cPanel, free SSL, automatic backups, and 1-click app
+              installs. Perfect for freelancers, agencies, and small businesses.
             </p>
 
-            {/* Benefits list */}
+            {/* Benefits */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {benefits.map((item) => (
                 <div
@@ -283,8 +337,8 @@ export default function CpanelBanner() {
               ))}
             </div>
 
-            {/* Stats row */}
-            <div className="grid grid-cols-3 gap-4 max-w-md">
+            {/* Stats */}
+            <div className="grid max-w-md grid-cols-3 gap-4">
               {stats.map((stat) => (
                 <div key={stat.label} className="text-center">
                   <p className="text-2xl font-extrabold text-slate-800">
@@ -295,11 +349,11 @@ export default function CpanelBanner() {
               ))}
             </div>
 
-            {/* CTA buttons */}
+            {/* CTA */}
             <div className="flex flex-wrap gap-4">
               <a
                 href="/pricing"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-blue-200 hover:shadow-xl transition-all"
+                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-6 text-sm font-extrabold text-white shadow-lg shadow-blue-200 transition-all hover:shadow-xl"
               >
                 View Hosting Plans
                 <ArrowRight size={17} />
@@ -307,75 +361,65 @@ export default function CpanelBanner() {
             </div>
           </div>
 
-          {/* RIGHT SIDE: Lead capture form */}
+          {/* RIGHT SIDE */}
           <div className="relative flex flex-col gap-6">
-            {/* Hero image / illustration */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5 }}
-              className="relative mx-auto w-full  max-w-xs overflow-hidden rounded-2xl shadow-2xl lg:max-w-sm"
-            >
+            {/* Hero illustration placeholder */}
+            <div className="relative mx-auto w-full max-w-xs overflow-hidden rounded-2xl shadow-2xl lg:max-w-sm">
               <div className="absolute inset-0 bg-gradient-to-t from-slate-900/20 to-transparent" />
-              <div className="absolute bottom-4 left-4 text-white font-bold text-sm bg-black/40 px-3 py-1 rounded-full">
+
+              <div className="absolute bottom-4 left-4 rounded-full bg-black/40 px-3 py-1 text-sm font-bold text-white">
                 Easy cPanel Management
               </div>
-            </motion.div>
+            </div>
 
             {/* Lead capture form */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="w-full max-w-md mx-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-200/60 sm:p-8"
-            >
-              {/* Header with icon */}
-              <div className="flex items-center gap-3 mb-2">
-             
+            <div className="mx-auto w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl shadow-slate-200/60 sm:p-8">
+              {/* Form heading */}
+              <div className="mb-2 flex items-center gap-3">
                 <div>
                   <h3 className="text-2xl font-extrabold text-slate-900">
                     Get Your Free cPanel Demo
                   </h3>
-                  
                 </div>
               </div>
-              <p className="mt-1 text-sm text-slate-600 mb-6">
+
+              <p className="mb-6 mt-1 text-sm text-slate-600">
                 Fill in the details and a hosting specialist will reach out
                 within 1 business hour.
               </p>
 
-              {/* Success / Error messages */}
-              <AnimatePresence>
-                {success && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mb-4 flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 p-3 text-sm text-green-800"
-                  >
-                    <Check size={16} className="shrink-0 mt-0.5" />
-                    <span>{success}</span>
-                  </motion.div>
-                )}
-                {error && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mb-4 flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-800"
-                  >
-                    <AlertCircle size={16} className="shrink-0 mt-0.5" />
-                    <span>{error}</span>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              {/* Success message */}
+              {success && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mb-4 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800"
+                >
+                  <Check size={16} className="mt-0.5 shrink-0" />
+                  <span>{success}</span>
+                </div>
+              )}
+
+              {/* Error message */}
+              {error && (
+                <div
+                  role="alert"
+                  aria-live="assertive"
+                  className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+                >
+                  <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 {/* Name */}
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 flex items-center gap-2 mb-1.5">
-                    <User size={13} /> Full Name *
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase text-gray-500">
+                    <User size={13} />
+                    Full Name *
                   </label>
+
                   <div className="relative">
                     <input
                       type="text"
@@ -384,15 +428,21 @@ export default function CpanelBanner() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="John Doe"
-                      className={clsx(inputClass, getBorderClass("name"), "pr-10")}
+                      className={clsx(
+                        INPUT_CLASS,
+                        getBorderClass("name"),
+                        "pr-10",
+                      )}
                       autoComplete="name"
                     />
+
                     {touched.name && !errors.name && form.name && (
                       <Check
                         size={15}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-500"
                       />
                     )}
+
                     {errors.name && touched.name && (
                       <AlertCircle
                         size={15}
@@ -400,25 +450,21 @@ export default function CpanelBanner() {
                       />
                     )}
                   </div>
-                  <AnimatePresence>
-                    {errors.name && touched.name && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -4, height: 0 }}
-                        animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: -4, height: 0 }}
-                        className="text-[11px] text-red-500 mt-1 ml-1 font-medium"
-                      >
-                        {errors.name}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
+
+                  {errors.name && touched.name && (
+                    <p className="ml-1 mt-1 text-[11px] font-medium text-red-500">
+                      {errors.name}
+                    </p>
+                  )}
                 </div>
 
                 {/* Email */}
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 flex items-center gap-2 mb-1.5">
-                    <Mail size={13} /> Work Email *
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase text-gray-500">
+                    <Mail size={13} />
+                    Work Email *
                   </label>
+
                   <div className="relative">
                     <input
                       type="email"
@@ -427,15 +473,21 @@ export default function CpanelBanner() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       placeholder="john@company.com"
-                      className={clsx(inputClass, getBorderClass("email"), "pr-10")}
+                      className={clsx(
+                        INPUT_CLASS,
+                        getBorderClass("email"),
+                        "pr-10",
+                      )}
                       autoComplete="email"
                     />
+
                     {touched.email && !errors.email && form.email && (
                       <Check
                         size={15}
                         className="absolute right-3.5 top-1/2 -translate-y-1/2 text-emerald-500"
                       />
                     )}
+
                     {errors.email && touched.email && (
                       <AlertCircle
                         size={15}
@@ -443,127 +495,134 @@ export default function CpanelBanner() {
                       />
                     )}
                   </div>
-                  <AnimatePresence>
-                    {errors.email && touched.email && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -4, height: 0 }}
-                        animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: -4, height: 0 }}
-                        className="text-[11px] text-red-500 mt-1 ml-1 font-medium"
-                      >
-                        {errors.email}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
+
+                  {errors.email && touched.email && (
+                    <p className="ml-1 mt-1 text-[11px] font-medium text-red-500">
+                      {errors.email}
+                    </p>
+                  )}
                 </div>
 
-                {/* Phone with Country Code */}
+                {/* Phone with country code */}
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 flex items-center gap-2 mb-1.5">
-                    <Phone size={13} /> Phone Number *
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase text-gray-500">
+                    <Phone size={13} />
+                    Phone Number *
                   </label>
+
                   <div className="flex gap-2">
-                    {/* Country Code Selector */}
+                    {/* Country selector */}
                     <div className="relative" ref={countryDropRef}>
                       <button
                         type="button"
                         onClick={() => {
-                          setCountryOpen(!countryOpen);
+                          setCountryOpen((prev) => !prev);
                           setCountrySearch("");
                         }}
+                        aria-expanded={countryOpen}
+                        aria-haspopup="listbox"
+                        aria-label="Select country code"
                         className={clsx(
-                          "h-[42px] px-2.5 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-all duration-200 flex-shrink-0",
-                          "bg-slate-50 border",
+                          "flex h-[42px] flex-shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium transition-colors",
+                          "bg-slate-50",
                           countryOpen
                             ? "border-blue-500 ring-2 ring-blue-100"
-                            : "border-slate-300 hover:border-slate-400"
+                            : "border-slate-300 hover:border-slate-400",
                         )}
                         style={{ minWidth: "90px" }}
                       >
                         <FlagIcon countryCode={selectedCountry.countryCode} />
-                        <span className="text-slate-700 text-xs hidden sm:inline">
+
+                        <span className="hidden text-xs text-slate-700 sm:inline">
                           {selectedCountry.code}
                         </span>
+
                         <ChevronDown
                           size={12}
                           className={clsx(
-                            "text-slate-400 transition-transform duration-200",
-                            countryOpen && "rotate-180"
+                            "text-slate-400 transition-transform",
+                            countryOpen && "rotate-180",
                           )}
                         />
                       </button>
 
-                      <AnimatePresence>
-                        {countryOpen && (
-                          <motion.div
-                            initial={{ opacity: 0, y: -5, scale: 0.98 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: -5, scale: 0.98 }}
-                            transition={{ duration: 0.13 }}
-                            className="absolute z-50 left-0 mt-1.5 w-60 rounded-xl overflow-hidden border border-slate-200 shadow-2xl bg-white"
-                          >
-                            <div className="p-2 border-b border-slate-100">
-                              <div className="relative">
-                                <Search
-                                  size={12}
-                                  className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-                                />
-                                <input
-                                  type="text"
-                                  value={countrySearch}
-                                  onChange={(e) =>
-                                    setCountrySearch(e.target.value)
-                                  }
-                                  placeholder="Search country..."
-                                  className="w-full pl-7 pr-2.5 py-1.5 rounded-lg text-xs text-slate-700 bg-slate-50 border border-slate-200 focus:outline-none focus:border-blue-300"
-                                  autoFocus
-                                />
-                              </div>
+                      {countryOpen && (
+                        <div className="absolute left-0 z-50 mt-1.5 w-60 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl">
+                          <div className="border-b border-slate-100 p-2">
+                            <div className="relative">
+                              <Search
+                                size={12}
+                                className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                              />
+
+                              <input
+                                type="text"
+                                value={countrySearch}
+                                onChange={(event) =>
+                                  setCountrySearch(event.target.value)
+                                }
+                                placeholder="Search country..."
+                                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-7 pr-2.5 text-xs text-slate-700 focus:border-blue-300 focus:outline-none"
+                                autoFocus
+                              />
                             </div>
-                            <div className="p-1 max-h-48 overflow-y-auto">
-                              {filteredCountries.map((country) => (
+                          </div>
+
+                          <div
+                            className="max-h-48 overflow-y-auto p-1"
+                            role="listbox"
+                            aria-label="Countries"
+                          >
+                            {filteredCountries.map((country) => {
+                              const isSelected =
+                                selectedCountry.code === country.code &&
+                                selectedCountry.name === country.name;
+
+                              return (
                                 <button
                                   key={`${country.code}-${country.name}`}
                                   type="button"
+                                  role="option"
+                                  aria-selected={isSelected}
                                   onClick={() => handleCountrySelect(country)}
                                   className={clsx(
-                                    "w-full text-left px-2.5 py-2 rounded-lg text-sm transition-all duration-150 font-medium flex items-center gap-2.5",
-                                    selectedCountry.code === country.code &&
-                                      selectedCountry.name === country.name
+                                    "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors",
+                                    isSelected
                                       ? "bg-blue-50 text-blue-700"
-                                      : "text-slate-600 hover:bg-slate-50"
+                                      : "text-slate-600 hover:bg-slate-50",
                                   )}
                                 >
-                                  <FlagIcon
-                                    countryCode={country.countryCode}
-                                  />
+                                  <FlagIcon countryCode={country.countryCode} />
+
                                   <span className="flex-1 truncate">
                                     {country.name}
                                   </span>
-                                  <span className="text-slate-400 text-xs font-mono">
+
+                                  <span className="font-mono text-xs text-slate-400">
                                     {country.code}
                                   </span>
-                                  {selectedCountry.code === country.code &&
-                                    selectedCountry.name === country.name && (
-                                      <Check
-                                        size={13}
-                                        className="text-blue-600 flex-shrink-0"
-                                      />
-                                    )}
+
+                                  {isSelected && (
+                                    <Check
+                                      size={13}
+                                      className="flex-shrink-0 text-blue-600"
+                                    />
+                                  )}
                                 </button>
-                              ))}
-                              {filteredCountries.length === 0 && (
-                                <div className="px-3 py-4 text-center text-slate-400 text-xs">
-                                  No countries found
-                                </div>
-                              )}
-                            </div>
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                              );
+                            })}
+
+                            {filteredCountries.length === 0 && (
+                              <div className="px-3 py-4 text-center text-xs text-slate-400">
+                                No countries found
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Phone Input */}
+                    {/* Phone input */}
                     <div className="relative flex-1">
                       <input
                         type="tel"
@@ -573,18 +632,20 @@ export default function CpanelBanner() {
                         onBlur={handleBlur}
                         placeholder={`${selectedCountry.length} digits`}
                         className={clsx(
-                          "w-full py-3 pr-10 rounded-lg text-sm text-slate-900 bg-slate-50 border outline-none transition focus:ring-4",
-                          getBorderClass("phone")
+                          "w-full rounded-lg border bg-slate-50 py-3 pr-10 text-sm text-slate-900 outline-none transition focus:ring-4",
+                          getBorderClass("phone"),
                         )}
                         autoComplete="tel"
                         maxLength={selectedCountry.length}
                       />
+
                       {touched.phone && !errors.phone && form.phone && (
                         <Check
                           size={15}
                           className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500"
                         />
                       )}
+
                       {errors.phone && touched.phone && (
                         <AlertCircle
                           size={15}
@@ -593,25 +654,21 @@ export default function CpanelBanner() {
                       )}
                     </div>
                   </div>
-                  <AnimatePresence>
-                    {errors.phone && touched.phone && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -4, height: 0 }}
-                        animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: -4, height: 0 }}
-                        className="text-[11px] text-red-500 mt-1 ml-1 font-medium"
-                      >
-                        {errors.phone}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
+
+                  {errors.phone && touched.phone && (
+                    <p className="ml-1 mt-1 text-[11px] font-medium text-red-500">
+                      {errors.phone}
+                    </p>
+                  )}
                 </div>
 
-                {/* Hosting Plan Dropdown */}
+                {/* Hosting plan */}
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 flex items-center gap-2 mb-1.5">
-                    <Package size={13} /> Select Hosting Plan *
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase text-gray-500">
+                    <Package size={13} />
+                    Select Hosting Plan *
                   </label>
+
                   <div className="relative">
                     <select
                       name="plan"
@@ -619,50 +676,49 @@ export default function CpanelBanner() {
                       onChange={handleChange}
                       onBlur={handleBlur}
                       className={clsx(
-                        "w-full px-4 py-3 rounded-lg text-sm bg-slate-50 border outline-none transition appearance-none focus:ring-4",
+                        "w-full appearance-none rounded-lg border bg-slate-50 px-4 py-3 text-sm outline-none transition focus:ring-4",
                         getBorderClass("plan"),
-                        form.plan ? "text-slate-900" : "text-slate-400"
+                        form.plan ? "text-slate-900" : "text-slate-400",
                       )}
                     >
                       <option value="" disabled>
                         Choose your plan
                       </option>
+
                       {hostingPlans.map((plan) => (
                         <option key={plan} value={plan}>
                           {plan}
                         </option>
                       ))}
                     </select>
+
                     <ChevronDown
                       size={16}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+                      className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
                     />
+
                     {touched.plan && !errors.plan && form.plan && (
                       <Check
                         size={15}
-                        className="absolute right-10 top-1/2 -translate-y-1/2 text-emerald-500"
+                        className="pointer-events-none absolute right-10 top-1/2 -translate-y-1/2 text-emerald-500"
                       />
                     )}
                   </div>
-                  <AnimatePresence>
-                    {errors.plan && touched.plan && (
-                      <motion.p
-                        initial={{ opacity: 0, y: -4, height: 0 }}
-                        animate={{ opacity: 1, y: 0, height: "auto" }}
-                        exit={{ opacity: 0, y: -4, height: 0 }}
-                        className="text-[11px] text-red-500 mt-1 ml-1 font-medium"
-                      >
-                        {errors.plan}
-                      </motion.p>
-                    )}
-                  </AnimatePresence>
+
+                  {errors.plan && touched.plan && (
+                    <p className="ml-1 mt-1 text-[11px] font-medium text-red-500">
+                      {errors.plan}
+                    </p>
+                  )}
                 </div>
 
-                {/* Message (optional) */}
+                {/* Additional message */}
                 <div>
-                  <label className="text-xs font-bold uppercase text-gray-500 flex items-center gap-2 mb-1.5">
-                    <MessageSquare size={13} /> Additional Requirements
+                  <label className="mb-1.5 flex items-center gap-2 text-xs font-bold uppercase text-gray-500">
+                    <MessageSquare size={13} />
+                    Additional Requirements
                   </label>
+
                   <div className="relative">
                     <textarea
                       name="message"
@@ -671,31 +727,25 @@ export default function CpanelBanner() {
                       onBlur={handleBlur}
                       rows={3}
                       placeholder="E.g., number of websites, expected traffic, special needs..."
-                      className={clsx(
-                        "w-full resize-none rounded-lg border bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:ring-4",
-                        "border-slate-300 focus:border-blue-500 focus:ring-blue-100"
-                      )}
+                      className="w-full resize-none rounded-lg border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-100"
                     />
+
                     {form.message && (
-                      <span className="absolute bottom-2 right-3 text-[10px] text-slate-400 font-mono">
+                      <span className="absolute bottom-2 right-3 font-mono text-[10px] text-slate-400">
                         {form.message.length}/500
                       </span>
                     )}
                   </div>
                 </div>
 
+                {/* Submit button */}
                 <button
                   type="submit"
                   disabled={loading}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-slate-300 transition hover:bg-slate-800 disabled:opacity-70"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-900 py-3.5 text-sm font-extrabold text-white shadow-lg shadow-slate-300 transition-colors hover:bg-slate-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
                 >
                   {loading ? (
-                    <motion.span
-                      animate={{ opacity: [1, 0.5, 1] }}
-                      transition={{ duration: 0.9, repeat: Infinity }}
-                    >
-                      Submitting...
-                    </motion.span>
+                    <span>Submitting...</span>
                   ) : (
                     <>
                       Request My Demo
@@ -711,35 +761,40 @@ export default function CpanelBanner() {
                   <ShieldCheck size={15} className="text-blue-600" />
                   <span>256‑bit SSL</span>
                 </div>
+
                 <div className="flex items-center gap-1.5">
                   <Zap size={15} className="text-blue-600" />
                   <span>NVMe Storage</span>
                 </div>
+
                 <div className="flex items-center gap-1.5">
                   <Headphones size={15} className="text-blue-600" />
                   <span>24/7 Support</span>
                 </div>
               </div>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Bottom feature ribbon */}
-      <div className="border-t border-slate-200 bg-white/70 backdrop-blur">
-        <div className="mx-auto max-w-7xl px-4 py-4 flex flex-wrap items-center justify-center gap-6 text-sm font-semibold text-slate-700 sm:justify-between sm:px-6 lg:px-8">
+      <div className="border-t border-slate-200 bg-white/70">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-6 px-4 py-4 text-sm font-semibold text-slate-700 sm:justify-between sm:px-6 lg:px-8">
           <div className="flex items-center gap-2">
             <Server size={17} className="text-blue-600" />
             Instant cPanel Setup
           </div>
+
           <div className="flex items-center gap-2">
             <Lock size={17} className="text-blue-600" />
             Free SSL & Backups
           </div>
+
           <div className="flex items-center gap-2">
             <Globe size={17} className="text-blue-600" />
             30‑Day Money‑Back
           </div>
+
           <div className="flex items-center gap-2">
             <Cpu size={17} className="text-blue-600" />
             Unlimited Bandwidth

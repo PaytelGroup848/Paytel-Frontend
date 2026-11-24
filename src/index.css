@@ -20,6 +20,35 @@
   --color-warning: #f59e0b; /* amber-500 */
 }
 
+/* Fade-up animation */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-fadeUp { animation: fadeUp 0.5s ease-out both; }
+.animation-delay-200 { animation-delay: 0.2s; }
+
+/* Slide-down for error/success/dropdown */
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-slideDown { animation: slideDown 0.15s ease-out both; }
+
+/* Dot pattern */
+.bg-dot-pattern {
+  background-image: radial-gradient(circle, #818cf8 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Custom scrollbar (country dropdown) */
+.custom-scrollbar::-webkit-scrollbar { width: 3px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+}
+
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }

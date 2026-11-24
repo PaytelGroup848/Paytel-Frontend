@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Navigate,
   Outlet,
@@ -21,7 +21,6 @@ import SuperAdminLayout from "./pages/superadmin/SuperAdminLayout";
 // ------------------------------------
 // Lazy loaded pages
 // ------------------------------------
-
 const Dashboard = lazy(() => import("./pages/dashboard/Home"));
 const HomePage = lazy(() => import("./LandingPage/Home/HomePage"));
 const PricingPage = lazy(() => import("./LandingPage/pricing/PricingPage"));
@@ -103,7 +102,6 @@ const PhpDashboard = lazy(() => import("./pages/websites/php/PhpDashboard"));
 
 const NodeJS_Page = lazy(() => import("./pages/websites/nodejs/nodejs"));
 
-// VPS - FIXED DUPLICATE NAMES
 const VpsPlans = lazy(() => import("./pages/vps/VpsPlans"));
 const VpsConfigurePage = lazy(() => import("./pages/vps/VpsConfigurePage"));
 const VpsPaidDashboard = lazy(() => import("./pages/vps/vps_paid"));
@@ -156,7 +154,6 @@ const Index = lazy(() => import("./pages/CtrlBooks"));
 // ------------------------------------
 // Loading fallback
 // ------------------------------------
-
 const PageLoader = () => (
   <div className="min-h-[60vh] flex items-center justify-center">
     <div className="flex items-center gap-3 text-textMuted">
@@ -167,79 +164,18 @@ const PageLoader = () => (
 );
 
 // ------------------------------------
-// Protected Route
+// Protected Route (Moved Auth logic here)
 // ------------------------------------
-
 const ProtectedRoute = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authBootstrapped = useAuthStore((s) => s.authBootstrapped);
   const location = useLocation();
 
-  if (!authBootstrapped) {
-    return <PageLoader />;
-  }
-
-  if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-
-  return <Outlet />;
-};
-
-// ------------------------------------
-// Auth Layout
-// ------------------------------------
-
-const AuthRoutes = () => (
-  <AuthLayout>
-    <Outlet />
-  </AuthLayout>
-);
-
-// ------------------------------------
-// Dashboard Layout
-// ------------------------------------
-
-const AppRoutes = () => (
-  <DashboardLayout>
-    <Outlet />
-  </DashboardLayout>
-);
-
-// ------------------------------------
-// Public Route
-// ------------------------------------
-
-const PublicRoute = ({ children }) => {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-
-  if (isAuthenticated) {
-    return <DashboardLayout>{children}</DashboardLayout>;
-  }
-
-  return children;
-};
-
-// ------------------------------------
-// Main App
-// ------------------------------------
-
-export default function App() {
   const setAuth = useAuthStore((s) => s.setAuth);
   const setAuthBootstrapped = useAuthStore((s) => s.setAuthBootstrapped);
   const clearAuth = useAuthStore((s) => s.clearAuth);
 
-  const navigate = useNavigate();
-
-  // Set global navigator (deferred)
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setNavigator(navigate);
-    }, 50);
-    return () => clearTimeout(timer);
-  }, [navigate]);
-
-  // Authentication bootstrap (deferred to avoid blocking main thread)
+  // Auth logic only runs when a protected route is accessed
   useEffect(() => {
     let alive = true;
 
@@ -255,37 +191,81 @@ export default function App() {
           clearAuth();
         }
       } catch {
-        if (alive) {
-          clearAuth();
-        }
+        if (alive) clearAuth();
       } finally {
-        if (alive) {
-          setAuthBootstrapped(true);
-        }
+        if (alive) setAuthBootstrapped(true);
       }
     };
 
-    // Delay API call so UI renders first
-    const timer = setTimeout(() => {
+    if (!authBootstrapped) {
       bootstrap();
-    }, 100);
+    }
 
     return () => {
       alive = false;
-      clearTimeout(timer);
     };
-  }, [clearAuth, setAuth, setAuthBootstrapped]);
+  }, [authBootstrapped, clearAuth, setAuth, setAuthBootstrapped]);
+
+  if (!authBootstrapped) {
+    return <PageLoader />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
+  }
+
+  return <Outlet />;
+};
+
+// ------------------------------------
+// Auth Layout
+// ------------------------------------
+const AuthRoutes = () => (
+  <AuthLayout>
+    <Outlet />
+  </AuthLayout>
+);
+
+// ------------------------------------
+// Dashboard Layout
+// ------------------------------------
+const AppRoutes = () => (
+  <DashboardLayout>
+    <Outlet />
+  </DashboardLayout>
+);
+
+// ------------------------------------
+// Public Route
+// ------------------------------------
+const PublicRoute = ({ children }) => {
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  if (isAuthenticated) {
+    return <DashboardLayout>{children}</DashboardLayout>;
+  }
+  return children;
+};
+
+// ------------------------------------
+// Main App
+// ------------------------------------
+export default function App() {
+  const navigate = useNavigate();
+
+  // Set global navigator (deferred)
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setNavigator(navigate);
+    }, 50);
+    return () => clearTimeout(timer);
+  }, [navigate]);
 
   return (
     <>
       <ScrollToTop />
-
       <Suspense fallback={<PageLoader />}>
         <Routes>
-          {/* -------------------------------- */}
           {/* Public Routes */}
-          {/* -------------------------------- */}
-
           <Route path="/" element={<HomePage />} />
           <Route path="/public-support" element={<PublicSupportPage />} />
           <Route
@@ -293,14 +273,7 @@ export default function App() {
             element={<PublicTicketDetail />}
           />
 
-          <Route
-            path="/cloud-hosting-blog"
-            element={
-              <PublicRoute>
-                <BlogPage />
-              </PublicRoute>
-            }
-          />
+          <Route path="/cloud-hosting-blog" element={<BlogPage />} />
           <Route
             path="/blog/:slug"
             element={
@@ -345,10 +318,8 @@ export default function App() {
           <Route path="/restaurant-management-system" element={<RmsPage />} />
           <Route path="/vps-cloud" element={<VpsLandingpage />} />
           <Route path="/busy-on-cloud" element={<BusyPage />} />
-
           <Route path="/tally-on-cloud" element={<TallyPage />} />
           <Route path="/marg-on-cloud" element={<Margpage />} />
-
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/refund-policy-cloude" element={<RefundPolicy />} />
@@ -367,10 +338,7 @@ export default function App() {
             element={<WordpressConfigurePage />}
           />
 
-          {/* -------------------------------- */}
           {/* Authentication Routes */}
-          {/* -------------------------------- */}
-
           <Route element={<AuthRoutes />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
@@ -382,10 +350,7 @@ export default function App() {
             />
           </Route>
 
-          {/* -------------------------------- */}
           {/* Protected Application Routes */}
-          {/* -------------------------------- */}
-
           <Route element={<ProtectedRoute />}>
             <Route element={<AppRoutes />}>
               <Route path="/hosting" element={<ManageHosting />} />
@@ -437,9 +402,8 @@ export default function App() {
 
               <Route path="/websites/nodejs" element={<NodeJS_Page />} />
 
-              {/* VPS - fixed naming */}
               <Route path="/vps/paid" element={<VpsPaidDashboard />} />
-              <Route path="/vps/paid/:id" element={<VpsPaidDashboard />} />
+              <Route path="/vps/paid/:id" element={<VpsOverview />} />
               <Route path="/vps/overview" element={<VpsOverview />} />
               <Route path="/vps/support/docs" element={<VPSDocumentation />} />
               <Route path="/vps/backup" element={<BackupManager />} />
@@ -475,10 +439,7 @@ export default function App() {
             </Route>
           </Route>
 
-          {/* -------------------------------- */}
           {/* Super Admin Routes */}
-          {/* -------------------------------- */}
-
           <Route path="/superadmin" element={<SuperAdminLayout />}>
             <Route path="servers" element={<Servers />} />
             <Route path="instances" element={<AdminInstances />} />
@@ -489,11 +450,8 @@ export default function App() {
             <Route path="upcomming-renewals" element={<Renewals />} />
           </Route>
 
-          {/* -------------------------------- */}
           {/* Fallback */}
-          {/* -------------------------------- */}
-
-          <Route path="*" element={<Navigate to="/home" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
     </>

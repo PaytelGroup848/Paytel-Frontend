@@ -1,4 +1,4 @@
-import { motion, AnimatePresence } from "framer-motion";
+import { memo } from "react";
 import {
   NavLink,
   Route,
@@ -7,12 +7,44 @@ import {
   Navigate,
   useNavigate,
 } from "react-router-dom";
-import { Home, ChevronRight, Settings as SettingsIcon } from "lucide-react";
 
 import Profile from "./Profile";
 import Security from "./Security";
-import { fadeIn } from "../../animations/variants";
 
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 16, className = "" }) => {
+  const paths = {
+    home: (
+      <>
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </>
+    ),
+    chevronRight: <polyline points="9 18 15 12 9 6" />,
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
+
+/* ─────────────────────────────────────────────
+   Tab Link
+   ───────────────────────────────────────────── */
 const TabLink = ({ to, label }) => (
   <NavLink
     to={to}
@@ -36,16 +68,25 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-10">
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes settingsFadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-settingsFadeIn { animation: settingsFadeIn 0.35s ease-out both; }
+      `}</style>
+
       {/* Breadcrumb */}
       <nav className="flex items-center gap-2 text-sm text-slate-500 mb-6">
         <button
           onClick={() => navigate("/home")}
           className="hover:text-[#5c56fe] cursor-pointer transition flex items-center gap-1 font-medium"
         >
-          <Home size={16} />
+          <Icon name="home" size={16} />
           <span>Dashboard</span>
         </button>
-        <ChevronRight size={16} />
+        <Icon name="chevronRight" size={16} />
         <span className="font-bold text-slate-800">Settings</span>
       </nav>
 
@@ -67,23 +108,17 @@ export default function Settings() {
         </div>
       </div>
 
-      {/* Content Area with smooth animations */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={location.pathname}
-          variants={fadeIn}
-          initial="hidden"
-          animate="visible"
-          exit="hidden"
-          className="bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-2xl p-6 md:p-8 shadow-lg shadow-slate-200/50 ring-1 ring-white/60"
-        >
-          <Routes>
-            <Route path="/" element={<Profile />} />
-            <Route path="/security" element={<Security />} />
-            <Route path="*" element={<Navigate to="/settings" replace />} />
-          </Routes>
-        </motion.div>
-      </AnimatePresence>
+      {/* Content Area — CSS fade on route change via key */}
+      <div
+        key={location.pathname}
+        className="bg-white/80 backdrop-blur-md border border-slate-200/60 rounded-2xl p-6 md:p-8 shadow-lg shadow-slate-200/50 ring-1 ring-white/60 animate-settingsFadeIn"
+      >
+        <Routes>
+          <Route path="/" element={<Profile />} />
+          <Route path="/security" element={<Security />} />
+          <Route path="*" element={<Navigate to="/settings" replace />} />
+        </Routes>
+      </div>
     </div>
   );
 }

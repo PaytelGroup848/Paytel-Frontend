@@ -1,7 +1,7 @@
 import React, { useState, useCallback, useEffect } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-const images = ["/rohan mishra.jpg", "/punit.jpg", "/rahul.jpg"];
+const images = ["/rohan mishra.webp", "/punit.webp", "/rahul.webp"];
 
 export default function SuccessBanner() {
   const [current, setCurrent] = useState(0);

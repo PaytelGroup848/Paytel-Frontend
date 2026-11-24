@@ -1,54 +1,5 @@
-import { useState, useEffect, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useEffect, useRef, memo } from "react";
 import { AreaChart, Area, ResponsiveContainer } from "recharts";
-import {
-  LayoutDashboard,
-  Cpu,
-  HardDrive,
-  Clock,
-  Bell,
-  ChevronDown,
-  ChevronRight,
-  Server,
-  Shield,
-  Key,
-  Lock,
-  Container,
-  BookOpen,
-  Rss,
-  Archive,
-  LifeBuoy,
-  TerminalSquare,
-  Globe,
-  Wifi,
-  Activity,
-  RefreshCw,
-  Power,
-  TrendingUp,
-  Database,
-  BarChart3,
-  Rocket,
-  Construction,
-  Upload,
-  Download,
-  ExternalLink,
-  Calendar,
-  RotateCw,
-  Square,
-  Fingerprint,
-  BadgeCheck,
-  AlertCircle,
-  FolderArchive,
-  Pause,
-  Play,
-  Eye,
-  EyeOff,
-  Menu,
-  X,
-} from "lucide-react";
-import { GoSidebarCollapse } from "react-icons/go";
-
-import BackupManager from "./BackupManager";
 import SnapShot from "./SnapShot";
 import OSPanel from "./Os_panel";
 import DocumentationPage from "./docs";
@@ -69,6 +20,265 @@ import { Navigate, useNavigate, useParams } from "react-router-dom";
 import Docker from "../Docker";
 import { api } from "../../../services/api";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 16, className = "" }) => {
+  const paths = {
+    layoutDashboard: (
+      <>
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
+      </>
+    ),
+    cpu: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <rect x="9" y="9" width="6" height="6" />
+        <line x1="9" y1="1" x2="9" y2="4" />
+        <line x1="15" y1="1" x2="15" y2="4" />
+        <line x1="9" y1="20" x2="9" y2="23" />
+        <line x1="15" y1="20" x2="15" y2="23" />
+        <line x1="20" y1="9" x2="23" y2="9" />
+        <line x1="20" y1="14" x2="23" y2="14" />
+        <line x1="1" y1="9" x2="4" y2="9" />
+        <line x1="1" y1="14" x2="4" y2="14" />
+      </>
+    ),
+    hardDrive: (
+      <>
+        <line x1="22" y1="12" x2="2" y2="12" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+        <line x1="6" y1="16" x2="6.01" y2="16" />
+        <line x1="10" y1="16" x2="10.01" y2="16" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </>
+    ),
+    bell: (
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0" />
+    ),
+    chevronDown: <polyline points="6 9 12 15 18 9" />,
+    chevronRight: <polyline points="9 18 15 12 9 6" />,
+    server: (
+      <>
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+        <line x1="6" y1="6" x2="6.01" y2="6" />
+        <line x1="6" y1="18" x2="6.01" y2="18" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <polyline points="9 12 11 14 15 10" />
+      </>
+    ),
+    key: (
+      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+    ),
+    lock: (
+      <>
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </>
+    ),
+    container: (
+      <>
+        <path d="M22 8H2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8z" />
+        <path d="M6 8V4h12v4" />
+        <line x1="2" y1="13" x2="22" y2="13" />
+      </>
+    ),
+    bookOpen: (
+      <>
+        <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+        <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+      </>
+    ),
+    rss: (
+      <>
+        <path d="M4 11a9 9 0 0 1 9 9" />
+        <path d="M4 4a16 16 0 0 1 16 16" />
+        <circle cx="5" cy="19" r="1" />
+      </>
+    ),
+    archive: (
+      <>
+        <polyline points="21 8 21 21 3 21 3 8" />
+        <rect x="1" y="3" width="22" height="5" />
+        <line x1="10" y1="12" x2="14" y2="12" />
+      </>
+    ),
+    lifeBuoy: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="12" cy="12" r="4" />
+        <line x1="4.93" y1="4.93" x2="9.17" y2="9.17" />
+        <line x1="14.83" y1="14.83" x2="19.07" y2="19.07" />
+        <line x1="14.83" y1="9.17" x2="19.07" y2="4.93" />
+        <line x1="4.93" y1="19.07" x2="9.17" y2="14.83" />
+      </>
+    ),
+    terminalSquare: (
+      <>
+        <rect x="2" y="3" width="20" height="18" rx="2" ry="2" />
+        <polyline points="7 9 10 12 7 15" />
+        <line x1="13" y1="15" x2="17" y2="15" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </>
+    ),
+    wifi: (
+      <>
+        <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+        <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+        <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+        <line x1="12" y1="20" x2="12.01" y2="20" />
+      </>
+    ),
+    activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+    refreshCw: (
+      <>
+        <polyline points="23 4 23 10 17 10" />
+        <polyline points="1 20 1 14 7 14" />
+        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+      </>
+    ),
+    power: (
+      <>
+        <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+        <line x1="12" y1="2" x2="12" y2="12" />
+      </>
+    ),
+    trendingUp: (
+      <>
+        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+        <polyline points="17 6 23 6 23 12" />
+      </>
+    ),
+    database: (
+      <>
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+      </>
+    ),
+    barChart3: (
+      <>
+        <line x1="12" y1="20" x2="12" y2="10" />
+        <line x1="18" y1="20" x2="18" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="16" />
+      </>
+    ),
+    rocket: (
+      <>
+        <path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z" />
+        <path d="M12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z" />
+        <path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5" />
+      </>
+    ),
+    construction: (
+      <>
+        <rect x="2" y="6" width="20" height="8" rx="1" />
+        <path d="M17 14v7M7 14v7M17 3v3M7 3v3M10 14v-4M14 14v-4M10 3v3M14 3v3" />
+      </>
+    ),
+    upload: (
+      <>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="17 8 12 3 7 8" />
+        <line x1="12" y1="3" x2="12" y2="15" />
+      </>
+    ),
+    download: (
+      <>
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <polyline points="7 10 12 15 17 10" />
+        <line x1="12" y1="15" x2="12" y2="3" />
+      </>
+    ),
+    externalLink: (
+      <>
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        <polyline points="15 3 21 3 21 9" />
+        <line x1="10" y1="14" x2="21" y2="3" />
+      </>
+    ),
+    rotateCw: (
+      <>
+        <polyline points="23 4 23 10 17 10" />
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+      </>
+    ),
+    folderArchive: (
+      <>
+        <rect x="2" y="4" width="20" height="16" rx="2" />
+        <path d="M2 10h20" />
+        <path d="M8 4v6M16 4v6" />
+      </>
+    ),
+    pause: (
+      <>
+        <rect x="6" y="4" width="4" height="16" />
+        <rect x="14" y="4" width="4" height="16" />
+      </>
+    ),
+    play: <polygon points="5 3 19 12 5 21 5 3" />,
+    eye: (
+      <>
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ),
+    eyeOff: (
+      <>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </>
+    ),
+    x: (
+      <>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </>
+    ),
+    panelRightClose: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+        <line x1="15" y1="3" x2="15" y2="21" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
 
 const fetchBackups = (id) =>
   api
@@ -92,12 +302,12 @@ function useBreakpoint() {
 }
 
 /* ─── MetricGraph ─────────────────────────────────────────────────────── */
-const MetricGraph = ({ title, icon: Icon, unit, currentValue, data }) => (
+const MetricGraph = ({ title, icon, unit, currentValue, data }) => (
   <div className="bg-white rounded-xl border border-black/20 shadow-sm p-4 transition-all hover:shadow-md">
     <div className="flex items-center justify-between mb-2">
       <div className="flex items-center gap-2">
         <div className="p-1.5 rounded-lg bg-blue-50">
-          <Icon size={14} className="text-blue-600" />
+          <Icon name={icon} size={14} className="text-blue-600" />
         </div>
         <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
           {title}
@@ -141,11 +351,11 @@ const DetailItem = ({ label, value, icon, action, valueClassName = "" }) => (
 );
 
 /* ─── SecurityCard ───────────────────────────────────────────────────────── */
-const SecurityCard = ({ title, value, icon: Icon, status, bgColor }) => (
+const SecurityCard = ({ title, value, icon, status, bgColor }) => (
   <div className="bg-white rounded-xl border border-black/10 shadow-sm p-4 flex items-center justify-between w-full">
     <div className="flex items-center gap-3">
       <div className={`p-2 rounded-lg ${bgColor}`}>
-        <Icon size={18} className="text-indigo-600" />
+        <Icon name={icon} size={18} className="text-indigo-600" />
       </div>
       <div>
         <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
@@ -155,13 +365,18 @@ const SecurityCard = ({ title, value, icon: Icon, status, bgColor }) => (
       </div>
     </div>
     <div
-      className={`text-xs font-semibold px-2 py-1 rounded-full ${status === "Active" ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-600"}`}
+      className={`text-xs font-semibold px-2 py-1 rounded-full ${
+        status === "Active"
+          ? "bg-emerald-100 text-emerald-700"
+          : "bg-slate-100 text-slate-600"
+      }`}
     >
       {status}
     </div>
   </div>
 );
 
+/* ─── Dashboard ───────────────────────────────────────────────────────── */
 function Dashboard({ setActive }) {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -174,7 +389,7 @@ function Dashboard({ setActive }) {
     refetch: refetchStatus,
   } = useVpsStatus(id);
   const queryClient = useQueryClient();
-  // Query for backups
+
   const {
     data: backups = [],
     isLoading,
@@ -301,11 +516,9 @@ function Dashboard({ setActive }) {
       <div className="p-8 text-center text-red-500">Instance not found.</div>
     );
 
-  const lastThree = instance?.public ? instance.ip.split(".").pop() : "";
-
   return (
     <div className="p-4 sm:p-6 lg:p-8 max-w-[1600px] mx-auto w-full space-y-5 bg-gradient-to-br from-slate-50 to-white">
-      {/* ── Page header ── */}
+      {/* Page header */}
       <div>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xl sm:text-2xl font-black tracking-tight text-slate-800">
@@ -319,16 +532,18 @@ function Dashboard({ setActive }) {
         <p className="text-xs text-slate-400 mt-0.5">VPS management</p>
       </div>
 
-      {/* ── Status card ── */}
+      {/* Status card */}
       <div className="bg-white rounded-2xl border border-black/10 shadow-lg overflow-hidden">
         <div className="p-4 sm:p-5 flex flex-col gap-5">
-          {/* Top row: info + actions */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            {/* Left: OS + badges */}
             <div className="space-y-3 min-w-0">
               <div className="flex items-center gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
-                  <Globe size={18} className="text-indigo-500 shrink-0" />
+                  <Icon
+                    name="globe"
+                    size={18}
+                    className="text-indigo-500 shrink-0"
+                  />
                   <span className="font-bold text-slate-800 text-base sm:text-lg truncate">
                     {instance?.os}
                   </span>
@@ -337,19 +552,24 @@ function Dashboard({ setActive }) {
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border transition-all ${
                     vpsStatus === "running"
                       ? "bg-green-50 text-green-700 border-green-200"
-                      : "bg-red-50   text-red-700   border-red-200"
+                      : "bg-red-50 text-red-700 border-red-200"
                   }`}
                 >
                   <span
-                    className={`w-1.5 h-1.5 rounded-full ${statusConfig.color} ${statusConfig.pulse ? "animate-pulse" : ""}`}
+                    className={`w-1.5 h-1.5 rounded-full ${statusConfig.color} ${
+                      statusConfig.pulse ? "animate-pulse" : ""
+                    }`}
                   />
                   {statusConfig.text}
                 </div>
               </div>
 
-              {/* SSH */}
               <div className="flex items-center gap-2 flex-wrap">
-                <Key size={14} className="text-indigo-500 shrink-0" />
+                <Icon
+                  name="key"
+                  size={14}
+                  className="text-indigo-500 shrink-0"
+                />
                 <span className="text-xs font-medium text-slate-500">
                   SSH Access:
                 </span>
@@ -358,9 +578,12 @@ function Dashboard({ setActive }) {
                 </code>
               </div>
 
-              {/* Password */}
               <div className="flex items-center gap-2 flex-wrap">
-                <Lock size={14} className="text-amber-500 shrink-0" />
+                <Icon
+                  name="lock"
+                  size={14}
+                  className="text-amber-500 shrink-0"
+                />
                 <span className="text-xs font-medium text-slate-500">
                   Root password:
                 </span>
@@ -374,31 +597,31 @@ function Dashboard({ setActive }) {
                     onClick={() => setShowPassword((v) => !v)}
                     className="text-slate-500 hover:text-indigo-600 transition-colors"
                   >
-                    {showPassword ? <EyeOff size={14} /> : <Eye size={14} />}
+                    <Icon name={showPassword ? "eyeOff" : "eye"} size={14} />
                   </button>
                 </div>
                 <button
                   onClick={() => setActive("setting")}
                   className="text-sm font-semibold cursor-pointer text-indigo-600 hover:text-indigo-800 flex items-center gap-1"
                 >
-                  Change <ExternalLink size={12} />
+                  Change <Icon name="externalLink" size={12} />
                 </button>
               </div>
             </div>
 
-            {/* Right: action buttons */}
             <div className="flex flex-row sm:flex-col gap-2 flex-wrap sm:flex-nowrap shrink-0">
-              {/* Start / Stop */}
               <button
                 onClick={handleToggleVPS}
                 disabled={isActionLoading || isStatusLoading}
-                className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap
-                  ${
-                    vpsStatus === "running"
-                      ? "bg-red-50   border border-red-200   hover:bg-red-100   text-red-700"
-                      : "bg-green-50 border border-green-200 hover:bg-green-100 text-green-700"
-                  }
-                  ${isActionLoading || isStatusLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+                className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                  vpsStatus === "running"
+                    ? "bg-red-50 border border-red-200 hover:bg-red-100 text-red-700"
+                    : "bg-green-50 border border-green-200 hover:bg-green-100 text-green-700"
+                } ${
+                  isActionLoading || isStatusLoading
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
+                }`}
               >
                 {startVps.isPending || stopVps.isPending ? (
                   <>
@@ -407,23 +630,22 @@ function Dashboard({ setActive }) {
                   </>
                 ) : (
                   <>
-                    {vpsStatus === "running" ? (
-                      <Pause size={16} />
-                    ) : (
-                      <Play size={14} />
-                    )}
+                    <Icon
+                      name={vpsStatus === "running" ? "pause" : "play"}
+                      size={14}
+                    />
                     {vpsStatus === "running" ? "Stop VPS" : "Start VPS"}
                   </>
                 )}
               </button>
 
-              {/* Restart (only when running) */}
               {vpsStatus === "running" && (
                 <button
                   onClick={handleReboot}
                   disabled={isActionLoading}
-                  className={`flex items-center gap-1.5 px-4 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-700 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap
-                    ${isActionLoading ? "opacity-50 cursor-not-allowed" : ""}`}
+                  className={`flex items-center gap-1.5 px-4 py-2 bg-amber-50 border border-amber-200 hover:bg-amber-100 text-amber-700 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                    isActionLoading ? "opacity-50 cursor-not-allowed" : ""
+                  }`}
                 >
                   {rebootVps.isPending ? (
                     <>
@@ -432,26 +654,27 @@ function Dashboard({ setActive }) {
                     </>
                   ) : (
                     <>
-                      <RotateCw size={14} />
+                      <Icon name="rotateCw" size={14} />
                       Restart VPS
                     </>
                   )}
                 </button>
               )}
 
-              {/* Power Off */}
               <button
                 onClick={handlePowerOff}
                 disabled={
                   isActionLoading || isStatusLoading || vpsStatus !== "running"
                 }
-                className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap
-                  ${
-                    poweroffVps.isPending
-                      ? "bg-gray-100 text-gray-500 border border-gray-200"
-                      : "bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 text-black-700"
-                  }
-                  ${isActionLoading || isStatusLoading || vpsStatus !== "running" ? "opacity-50 cursor-not-allowed" : ""}`}
+                className={`flex items-center gap-1.5 px-4 py-2 text-sm font-semibold rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                  poweroffVps.isPending
+                    ? "bg-gray-100 text-gray-500 border border-gray-200"
+                    : "bg-emerald-100 border border-emerald-300 hover:bg-emerald-200 text-black"
+                } ${
+                  isActionLoading || isStatusLoading || vpsStatus !== "running"
+                    ? "opacity-50 cursor-not-allowed"
+                    : ""
+                }`}
               >
                 {poweroffVps.isPending ? (
                   <>
@@ -460,7 +683,7 @@ function Dashboard({ setActive }) {
                   </>
                 ) : (
                   <>
-                    <Power size={14} />
+                    <Icon name="power" size={14} />
                     Power Off
                   </>
                 )}
@@ -470,53 +693,53 @@ function Dashboard({ setActive }) {
         </div>
       </div>
 
-      {/* ── Metric graphs ── */}
+      {/* Metric graphs */}
       <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <MetricGraph
           title="CPU Usage"
-          icon={Cpu}
+          icon="cpu"
           unit="%"
           currentValue={fm.cpu}
           data={cpuHistory}
         />
         <MetricGraph
           title="RAM Used"
-          icon={Database}
+          icon="database"
           unit=" GB"
           currentValue={fm.ram}
           data={ramHistory}
         />
         <MetricGraph
           title="Disk Used"
-          icon={HardDrive}
+          icon="hardDrive"
           unit=" GB"
           currentValue={fm.disk}
           data={diskHistory}
         />
         <MetricGraph
           title="Incoming Traffic"
-          icon={Download}
+          icon="download"
           unit=" MB"
           currentValue={fm.incoming}
           data={incomingHistory}
         />
         <MetricGraph
           title="Outgoing Traffic"
-          icon={Upload}
+          icon="upload"
           unit=" MB"
           currentValue={fm.outgoing}
           data={outgoingHistory}
         />
         <MetricGraph
           title="Bandwidth"
-          icon={Wifi}
+          icon="wifi"
           unit=" GB"
           currentValue={fm.bandwidth}
           data={bandwidthHistory}
         />
       </div>
 
-      {/* ── Expiry + Snapshot ── */}
+      {/* Expiry + Snapshot */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="flex flex-wrap gap-3 justify-between items-center bg-white/80 rounded-xl p-4 border border-black/10 shadow-sm">
           <div className="flex items-center gap-2 flex-wrap">
@@ -537,7 +760,7 @@ function Dashboard({ setActive }) {
             onClick={() => navigate("/vps")}
             className="flex items-center gap-1 px-3 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 text-sm font-semibold rounded-lg border border-blue-200 transition-all"
           >
-            <TrendingUp size={14} /> Upgrade
+            <Icon name="trendingUp" size={14} /> Upgrade
           </button>
         </div>
 
@@ -548,19 +771,19 @@ function Dashboard({ setActive }) {
           <SecurityCard
             title="Snapshot & backups"
             value={backups?.length}
-            icon={FolderArchive}
+            icon="folderArchive"
             status="Active"
             bgColor="bg-purple-50"
           />
         </button>
       </div>
 
-      {/* ── VPS details + Plan details ── */}
+      {/* VPS details + Plan details */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div className="bg-white rounded-2xl border border-black/10 shadow-lg overflow-hidden">
           <div className="border-b border-gray-200 px-5 py-4 bg-gray-50/50">
             <div className="flex items-center gap-2">
-              <Server size={18} className="text-indigo-500" />
+              <Icon name="server" size={18} className="text-indigo-500" />
               <h3 className="font-extrabold text-slate-800">VPS details</h3>
             </div>
           </div>
@@ -568,7 +791,7 @@ function Dashboard({ setActive }) {
             <DetailItem
               label="Server location"
               value={instance?.location}
-              icon={<Globe size={12} />}
+              icon={<Icon name="globe" size={12} />}
             />
             <DetailItem label="OS" value={instance?.os} />
             <DetailItem label="Hostname" value={instance?.hostname} />
@@ -583,7 +806,7 @@ function Dashboard({ setActive }) {
         <div className="bg-white rounded-2xl border border-black/10 shadow-lg overflow-hidden">
           <div className="border-b border-gray-200 px-5 py-4 bg-gray-50/50 flex justify-between items-center">
             <div className="flex items-center gap-2">
-              <Database size={18} className="text-indigo-500" />
+              <Icon name="database" size={18} className="text-indigo-500" />
               <h3 className="font-extrabold text-slate-800">Plan details</h3>
             </div>
             <span className="text-[10px] font-bold text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-full">
@@ -614,17 +837,17 @@ function Dashboard({ setActive }) {
             <DetailItem
               label="CPU core"
               value={`${instance?.planId?.vcpu || 1} vCPU`}
-              icon={<Cpu size={12} />}
+              icon={<Icon name="cpu" size={12} />}
             />
             <DetailItem
               label="Memory"
               value={instance?.planId?.ram}
-              icon={<Database size={12} />}
+              icon={<Icon name="database" size={12} />}
             />
             <DetailItem
               label="Disk space"
               value={instance?.planId?.storage}
-              icon={<HardDrive size={12} />}
+              icon={<Icon name="hardDrive" size={12} />}
             />
           </div>
         </div>
@@ -633,24 +856,26 @@ function Dashboard({ setActive }) {
   );
 }
 
+/* ─── Menu config ──────────────────────────────────────────────────── */
 const MENU_ITEMS = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "docker", label: "Docker", icon: Container },
-  { id: "backupmgr", label: "Backup Manager", icon: Archive },
-  { id: "ospanel", label: "OS & Control Panels", icon: BarChart3 },
-  { id: "firewall", label: "Firewall", icon: Shield },
-  { id: "tutorials", label: "Tutorials", icon: BookOpen },
-  { id: "blog", label: "Blog", icon: Rss },
-  { id: "setting", label: "Setting", icon: Key },
+  { id: "overview", label: "Overview", icon: "layoutDashboard" },
+  { id: "docker", label: "Docker", icon: "container" },
+  { id: "backupmgr", label: "Backup Manager", icon: "archive" },
+  { id: "ospanel", label: "OS & Control Panels", icon: "barChart3" },
+  { id: "firewall", label: "Firewall", icon: "shield" },
+  { id: "tutorials", label: "Tutorials", icon: "bookOpen" },
+  { id: "blog", label: "Blog", icon: "rss" },
+  { id: "setting", label: "Setting", icon: "key" },
 ];
 
 const SUB_ITEMS = {
   backupmgr: [
-    { id: "SnapShot", label: "Backup", icon: FolderArchive },
-    { id: "latestaction", label: "Latest Action", icon: Clock },
+    { id: "SnapShot", label: "Backup", icon: "folderArchive" },
+    { id: "latestaction", label: "Latest Action", icon: "clock" },
   ],
 };
 
+/* ─── Sidebar ─────────────────────────────────────────────────────── */
 function Sidebar({ active, setActive, onClose }) {
   const [openGroups, setOpenGroups] = useState({
     infrastructure: true,
@@ -677,17 +902,20 @@ function Sidebar({ active, setActive, onClose }) {
     const hasSub = !!SUB_ITEMS[item.id];
     const isOpen = openSubMenus[item.id];
     const isActive = active === item.id;
-    const Icon = item.icon;
 
     return (
       <div key={item.id} className="mb-0.5">
         <button
           onClick={() => handleNav(item.id, hasSub)}
-          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-150 text-left
-            ${isActive ? "bg-indigo-600 text-white shadow-md shadow-indigo-300/40" : "text-slate-500 hover:bg-white/70 hover:text-indigo-700"}`}
+          className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all duration-150 text-left ${
+            isActive
+              ? "bg-indigo-600 text-white shadow-md shadow-indigo-300/40"
+              : "text-slate-500 hover:bg-white/70 hover:text-indigo-700"
+          }`}
         >
           <div className="flex items-center gap-2.5">
             <Icon
+              name={item.icon}
               size={16}
               className={isActive ? "text-white/90" : "text-slate-400"}
             />
@@ -698,20 +926,18 @@ function Sidebar({ active, setActive, onClose }) {
             </span>
           </div>
           {hasSub && (
-            <ChevronDown
+            <Icon
+              name="chevronDown"
               size={12}
-              className={`transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
+              className={`transition-transform duration-200 ${
+                isOpen ? "rotate-180" : ""
+              }`}
             />
           )}
         </button>
 
         {hasSub && isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="overflow-hidden ml-2"
-          >
+          <div className="overflow-hidden ml-2 animate-subMenuIn">
             {SUB_ITEMS[item.id].map((sub) => (
               <button
                 key={sub.id}
@@ -719,10 +945,14 @@ function Sidebar({ active, setActive, onClose }) {
                   setActive(sub.id);
                   if (onClose) onClose();
                 }}
-                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl mb-0.5 transition-all duration-150 text-left pl-8
-                  ${active === sub.id ? "bg-indigo-600 text-white shadow-md shadow-indigo-300/40" : "text-slate-500 hover:bg-white/70 hover:text-indigo-700"}`}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl mb-0.5 transition-all duration-150 text-left pl-8 ${
+                  active === sub.id
+                    ? "bg-indigo-600 text-white shadow-md shadow-indigo-300/40"
+                    : "text-slate-500 hover:bg-white/70 hover:text-indigo-700"
+                }`}
               >
-                <sub.icon
+                <Icon
+                  name={sub.icon}
                   size={14}
                   className={
                     active === sub.id ? "text-white/90" : "text-slate-400"
@@ -731,7 +961,7 @@ function Sidebar({ active, setActive, onClose }) {
                 <span className="text-[12px] font-medium">{sub.label}</span>
               </button>
             ))}
-          </motion.div>
+          </div>
         )}
       </div>
     );
@@ -739,7 +969,6 @@ function Sidebar({ active, setActive, onClose }) {
 
   return (
     <aside className="glass w-60 h-full flex flex-col flex-shrink-0 border-r border-white/50">
-      {/* Mobile close button row */}
       {onClose && (
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100/60 lg:hidden">
           <span className="text-sm font-bold text-slate-700">
@@ -749,7 +978,7 @@ function Sidebar({ active, setActive, onClose }) {
             onClick={onClose}
             className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500"
           >
-            <X size={18} />
+            <Icon name="x" size={18} />
           </button>
         </div>
       )}
@@ -766,26 +995,22 @@ function Sidebar({ active, setActive, onClose }) {
               <span className="text-[10px] font-bold uppercase tracking-[0.14em]">
                 {group}
               </span>
-              <ChevronDown
+              <Icon
+                name="chevronDown"
                 size={12}
-                className={`transition-transform duration-200 ${openGroups[group] ? "rotate-180" : ""}`}
+                className={`transition-transform duration-200 ${
+                  openGroups[group] ? "rotate-180" : ""
+                }`}
               />
             </button>
-            <AnimatePresence>
-              {openGroups[group] && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }}
-                  animate={{ height: "auto", opacity: 1 }}
-                  exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden"
-                >
-                  {ids.map((id) => {
-                    const item = MENU_ITEMS.find((i) => i.id === id);
-                    return item && renderMenuItem(item);
-                  })}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {openGroups[group] && (
+              <div className="animate-groupIn">
+                {ids.map((id) => {
+                  const item = MENU_ITEMS.find((i) => i.id === id);
+                  return item && renderMenuItem(item);
+                })}
+              </div>
+            )}
           </div>
         ))}
       </nav>
@@ -793,11 +1018,11 @@ function Sidebar({ active, setActive, onClose }) {
   );
 }
 
-/* ─── Placeholder pages ──────────────────────────────────────────────────── */
+/* ─── Placeholder pages ──────────────────────────────────────────── */
 const LatestActionPlaceholder = () => (
   <div className="flex flex-col items-center justify-center min-h-[72vh] text-center p-6">
     <div className="w-20 h-20 rounded-3xl bg-indigo-50 flex items-center justify-center mb-6">
-      <Clock size={34} className="text-indigo-400" />
+      <Icon name="clock" size={34} className="text-indigo-400" />
     </div>
     <h2 className="text-2xl font-extrabold text-slate-800 mb-2">
       Latest Actions
@@ -808,6 +1033,9 @@ const LatestActionPlaceholder = () => (
   </div>
 );
 
+/* ══════════════════════════════════════════════════════════════════
+   App
+════════════════════════════════════════════════════════════════ */
 export default function App() {
   const [active, setActive] = useState("overview");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -845,12 +1073,11 @@ export default function App() {
     case "latestaction":
       MainComponent = LatestActionPlaceholder;
       break;
-    // default:             MainComponent = () => <Navigate to={`/vps/${instances?.[0]?.id}/docker`} replace/>;
     default:
       MainComponent = () => (
         <div className="flex flex-col items-center justify-center min-h-[72vh] text-center">
           <div className="w-20 h-20 rounded-3xl bg-indigo-50 flex items-center justify-center mb-6">
-            <Construction size={34} className="text-indigo-400" />
+            <Icon name="construction" size={34} className="text-indigo-400" />
           </div>
           <h2 className="text-2xl font-extrabold text-slate-800 mb-2">
             Coming Soon
@@ -870,54 +1097,68 @@ export default function App() {
           "linear-gradient(135deg,#EEF2FF 0%,#F8FAFF 60%,#F5F0FF 100%)",
       }}
     >
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes sidebarDrawerIn {
+          from { transform: translateX(-256px); }
+          to   { transform: translateX(0); }
+        }
+        @keyframes sidebarBackdropIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+        @keyframes mainContentIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes subMenuIn {
+          from { opacity: 0; transform: translateY(-4px); max-height: 0; }
+          to   { opacity: 1; transform: translateY(0); max-height: 200px; }
+        }
+        @keyframes groupIn {
+          from { opacity: 0; transform: translateY(-4px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-sidebarDrawer { animation: sidebarDrawerIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+        .animate-sidebarBackdrop { animation: sidebarBackdropIn 0.2s ease-out both; }
+        .animate-mainContent { animation: mainContentIn 0.22s ease-out both; }
+        .animate-subMenuIn { animation: subMenuIn 0.2s ease-out both; }
+        .animate-groupIn { animation: groupIn 0.2s ease-out both; }
+      `}</style>
+
       {!isSmall && <Sidebar active={active} setActive={setActive} />}
 
-      <AnimatePresence>
-        {isSmall && sidebarOpen && (
-          <>
-            {/* Backdrop */}
-            <motion.div
-              key="backdrop"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm"
-              onClick={() => setSidebarOpen(false)}
+      {isSmall && sidebarOpen && (
+        <>
+          <div
+            onClick={() => setSidebarOpen(false)}
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm animate-sidebarBackdrop"
+          />
+          <div
+            className="fixed inset-y-0 left-0 z-50 w-60 animate-sidebarDrawer"
+            style={{
+              background:
+                "linear-gradient(135deg,#EEF2FF 0%,#F8FAFF 60%,#F5F0FF 100%)",
+            }}
+          >
+            <Sidebar
+              active={active}
+              setActive={setActive}
+              onClose={() => setSidebarOpen(false)}
             />
-            {/* Drawer */}
-            <motion.div
-              key="drawer"
-              initial={{ x: -256 }}
-              animate={{ x: 0 }}
-              exit={{ x: -256 }}
-              transition={{ type: "spring", stiffness: 340, damping: 32 }}
-              className="fixed inset-y-0 left-0 z-50 w-60"
-              style={{
-                background:
-                  "linear-gradient(135deg,#EEF2FF 0%,#F8FAFF 60%,#F5F0FF 100%)",
-              }}
-            >
-              <Sidebar
-                active={active}
-                setActive={setActive}
-                onClose={() => setSidebarOpen(false)}
-              />
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+          </div>
+        </>
+      )}
 
-      {/* ── Main content ── */}
+      {/* Main content */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-        {/* Mobile top bar */}
         {isSmall && (
           <header className="flex items-center gap-3 px-4 py-3 border-b border-white/50 bg-white/60 backdrop-blur-sm shrink-0">
             <button
               onClick={() => setSidebarOpen(true)}
               className="p-2 rounded-xl hover:bg-indigo-50 text-slate-600 hover:text-indigo-600 transition-colors"
             >
-              <GoSidebarCollapse />
+              <Icon name="panelRightClose" size={16} />
             </button>
             <span className="font-bold text-slate-800 text-sm">
               VPS Dashboard
@@ -926,17 +1167,9 @@ export default function App() {
         )}
 
         <main className="flex-1 overflow-y-auto no-sb">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={active}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.22 }}
-            >
-              <MainComponent />
-            </motion.div>
-          </AnimatePresence>
+          <div key={active} className="animate-mainContent">
+            <MainComponent />
+          </div>
         </main>
       </div>
     </div>

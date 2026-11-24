@@ -1,40 +1,8 @@
-import React, { useState, useRef, useEffect } from "react"; // useRef added
-import {
-  Cpu,
-  Database,
-  HardDrive,
-  Monitor,
-  Terminal,
-  X,
-  Zap,
-  Server,
-  ShieldCheck,
-  Plus,
-  Minus,
-  Globe,
-  Network,
-  RotateCcw,
-  Lock,
-  Check,
-  Activity,
-  BarChart3,
-  Cloud,
-  Users,
-  Award,
-  Play,
-  Star,
-  TrendingUp,
-  Clock,
-  MapPin,
-  MemoryStick,
-  Wifi,
-  ArrowRight,
-} from "lucide-react";
+import React, { useState, useRef, useEffect, useMemo, memo } from "react";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 import SkeletonCard from "../../components/ui/skeletons/SkeletonCard";
 import { useVpsPlans } from "../../hooks/useVps";
-import { motion, AnimatePresence, useInView } from "framer-motion";
 import RebuildVpsModal from "./slidebar/RebuildVpsModal";
 import { metaPixel } from "../../utils/metaPixel";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -42,10 +10,210 @@ import { getPendingOrder, clearPendingOrder } from "../../utils/pendingOrder";
 
 const formatINR = (paise) => `₹${(Number(paise || 0) / 100).toLocaleString()}`;
 
-const PlanIcon = ({ icon: Icon, label, value }) => (
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 16, className = "", fill = "none" }) => {
+  const paths = {
+    cpu: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <rect x="9" y="9" width="6" height="6" />
+        <line x1="9" y1="1" x2="9" y2="4" />
+        <line x1="15" y1="1" x2="15" y2="4" />
+        <line x1="9" y1="20" x2="9" y2="23" />
+        <line x1="15" y1="20" x2="15" y2="23" />
+        <line x1="20" y1="9" x2="23" y2="9" />
+        <line x1="20" y1="14" x2="23" y2="14" />
+        <line x1="1" y1="9" x2="4" y2="9" />
+        <line x1="1" y1="14" x2="4" y2="14" />
+      </>
+    ),
+    database: (
+      <>
+        <ellipse cx="12" cy="5" rx="9" ry="3" />
+        <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+        <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+      </>
+    ),
+    hardDrive: (
+      <>
+        <line x1="22" y1="12" x2="2" y2="12" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+        <line x1="6" y1="16" x2="6.01" y2="16" />
+        <line x1="10" y1="16" x2="10.01" y2="16" />
+      </>
+    ),
+    monitor: (
+      <>
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+        <line x1="8" y1="21" x2="16" y2="21" />
+        <line x1="12" y1="17" x2="12" y2="21" />
+      </>
+    ),
+    terminal: (
+      <>
+        <polyline points="4 17 10 11 4 5" />
+        <line x1="12" y1="19" x2="20" y2="19" />
+      </>
+    ),
+    x: (
+      <>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </>
+    ),
+    zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />,
+    server: (
+      <>
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+        <line x1="6" y1="6" x2="6.01" y2="6" />
+        <line x1="6" y1="18" x2="6.01" y2="18" />
+      </>
+    ),
+    shield: (
+      <>
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <polyline points="9 12 11 14 15 10" />
+      </>
+    ),
+    plus: (
+      <>
+        <line x1="12" y1="5" x2="12" y2="19" />
+        <line x1="5" y1="12" x2="19" y2="12" />
+      </>
+    ),
+    minus: <line x1="5" y1="12" x2="19" y2="12" />,
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </>
+    ),
+    network: (
+      <>
+        <rect x="9" y="2" width="6" height="6" rx="1" />
+        <rect x="2" y="16" width="6" height="6" rx="1" />
+        <rect x="16" y="16" width="6" height="6" rx="1" />
+        <path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3M12 12V8" />
+      </>
+    ),
+    rotateCcw: (
+      <>
+        <polyline points="1 4 1 10 7 10" />
+        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+      </>
+    ),
+    lock: (
+      <>
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </>
+    ),
+    check: <polyline points="20 6 9 17 4 12" />,
+    activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+    barChart: (
+      <>
+        <line x1="12" y1="20" x2="12" y2="10" />
+        <line x1="18" y1="20" x2="18" y2="4" />
+        <line x1="6" y1="20" x2="6" y2="16" />
+      </>
+    ),
+    cloud: <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z" />,
+    users: (
+      <>
+        <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </>
+    ),
+    award: (
+      <>
+        <circle cx="12" cy="8" r="7" />
+        <polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88" />
+      </>
+    ),
+    play: <polygon points="5 3 19 12 5 21 5 3" />,
+    star: (
+      <polygon
+        points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+        fill={fill}
+      />
+    ),
+    trendingUp: (
+      <>
+        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+        <polyline points="17 6 23 6 23 12" />
+      </>
+    ),
+    clock: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <polyline points="12 6 12 12 16 14" />
+      </>
+    ),
+    mapPin: (
+      <>
+        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+        <circle cx="12" cy="10" r="3" />
+      </>
+    ),
+    memoryStick: (
+      <>
+        <path d="M6 19v-3" />
+        <path d="M10 19v-3" />
+        <path d="M14 19v-3" />
+        <path d="M18 19v-3" />
+        <path d="M8 11V9" />
+        <path d="M16 11V9" />
+        <path d="M12 11V9" />
+        <path d="M2 15h20" />
+        <path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z" />
+      </>
+    ),
+    wifi: (
+      <>
+        <path d="M5 12.55a11 11 0 0 1 14.08 0" />
+        <path d="M1.42 9a16 16 0 0 1 21.16 0" />
+        <path d="M8.53 16.11a6 6 0 0 1 6.95 0" />
+        <line x1="12" y1="20" x2="12.01" y2="20" />
+      </>
+    ),
+    arrowRight: (
+      <>
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
+
+/* ─────────────────────────────────────────────
+   Plan Icon — unchanged helper
+   ───────────────────────────────────────────── */
+const PlanIcon = ({ icon, label, value }) => (
   <div className="flex items-center space-x-3 text-sm">
     <div className="p-2 rounded-lg bg-primary/10 text-primary">
-      <Icon size={16} />
+      <Icon name={icon} size={16} />
     </div>
     <div>
       <div className="text-textMuted text-[10px] uppercase font-bold tracking-wider">
@@ -56,16 +224,132 @@ const PlanIcon = ({ icon: Icon, label, value }) => (
   </div>
 );
 
+/* ─────────────────────────────────────────────
+   VPS Plan Card — memoized, CSS hover
+   ───────────────────────────────────────────── */
+const VpsPlanCard = memo(({ plan, index, isPopular, type, onNavigate }) => {
+  const planId = plan.id || plan._id;
+
+  return (
+    <div
+      className={`relative flex flex-col bg-white rounded-2xl overflow-hidden border transition-all duration-300
+        hover:shadow-xl hover:-translate-y-2 group cursor-pointer animate-vpsCardIn
+        ${
+          isPopular
+            ? "border-indigo-300 shadow-lg shadow-indigo-100/70 ring-2 ring-indigo-200"
+            : "border-slate-100 shadow-md hover:border-indigo-200"
+        }`}
+      style={{ animationDelay: `${index * 0.07}s` }}
+    >
+      {isPopular && (
+        <div className="absolute -top-px left-0 right-0 flex justify-center z-10">
+          <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-black px-5 py-1 rounded-b-xl flex items-center gap-1.5 shadow-md">
+            <Icon name="star" size={12} fill="currentColor" />
+            MOST POPULAR
+          </div>
+        </div>
+      )}
+
+      <div
+        className={`h-1 w-full ${
+          isPopular
+            ? "bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400"
+            : "bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400"
+        }`}
+      />
+
+      <div
+        className={`flex flex-col flex-1 p-5 ${isPopular ? "pt-7" : "pt-5"}`}
+      >
+        <div className="mb-3">
+          <h3 className="text-base font-black text-slate-800 tracking-tight truncate">
+            {plan.name}
+          </h3>
+          <div className="flex items-center gap-1.5 mt-1">
+            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
+              Global Deploy
+            </span>
+          </div>
+        </div>
+
+        <div className="mb-4 pb-4 border-b border-slate-100">
+          <div className="flex items-baseline gap-1">
+            <span className="text-2xl font-black text-slate-900 tracking-tight">
+              {formatINR(plan.priceMonthly)}
+            </span>
+            <span className="text-slate-400 text-xs font-medium">/mo</span>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2.5 flex-1 mb-5">
+          {[
+            { icon: "cpu", label: "vCPU", value: `${plan.vcpu} Cores` },
+            { icon: "memoryStick", label: "RAM", value: plan.ram },
+            { icon: "hardDrive", label: "NVMe", value: plan.storage },
+            { icon: "wifi", label: "Speed", value: plan.portSpeed },
+            { icon: "rotateCcw", label: "Backup", value: plan.backups },
+          ].map(({ icon, label, value }) => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-2"
+            >
+              <div className="flex items-center gap-1.5 min-w-0">
+                <div
+                  className={`p-1 rounded-md flex-shrink-0 ${
+                    isPopular
+                      ? "bg-amber-50 text-amber-600"
+                      : "bg-indigo-50 text-indigo-500"
+                  }`}
+                >
+                  <Icon name={icon} size={11} />
+                </div>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide">
+                  {label}
+                </span>
+              </div>
+              <span className="text-xs font-bold text-slate-700 text-right truncate">
+                {value}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <button
+          onClick={() => onNavigate(`/vps/configure/${type}/${planId}`)}
+          className={`w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300
+            flex items-center justify-center gap-2 group-hover:gap-3 active:scale-[0.98]
+            ${
+              isPopular
+                ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md shadow-orange-200 hover:shadow-lg hover:shadow-orange-300"
+                : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-200 hover:shadow-lg hover:shadow-indigo-300"
+            }`}
+        >
+          Deploy
+          <Icon
+            name="arrowRight"
+            size={13}
+            className="transition-transform group-hover:translate-x-0.5"
+          />
+        </button>
+      </div>
+    </div>
+  );
+});
+VpsPlanCard.displayName = "VpsPlanCard";
+
+/* ─────────────────────────────────────────────
+   Main VpsPlans Component
+   ───────────────────────────────────────────── */
 export default function VpsPlans() {
   const location = useLocation();
   const navigate = useNavigate();
   const [type, setType] = useState("linux");
   const { data: plans, isLoading } = useVpsPlans(type);
 
-  const pricingRef = useRef(null); // new ref for scrolling to plans
+  const pricingRef = useRef(null);
 
   useEffect(() => {
-    // Track page view
     metaPixel.pageView();
   }, []);
 
@@ -87,24 +371,17 @@ export default function VpsPlans() {
     );
   }
 
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.1, delayChildren: 0.2 },
-    },
-  };
-  const itemVariants = {
-    hidden: { y: 30, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: { type: "spring", stiffness: 100 },
-    },
-  };
-
   return (
     <div className="min-h-[90vh] bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 font-sans text-slate-900 selection:bg-indigo-100 overflow-x-hidden">
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes vpsCardIn {
+          from { opacity: 0; transform: translateY(40px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-vpsCardIn { animation: vpsCardIn 0.5s ease-out both; }
+      `}</style>
+
       {/* Background blobs */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-[30%] -left-[20%] w-[60%] h-[60%] bg-indigo-100/30 rounded-full blur-[120px] animate-pulse" />
@@ -118,138 +395,7 @@ export default function VpsPlans() {
         />
       </div>
 
-      {/* ─── NEW LIGHT HERO SECTION ─── */}
-      {/* <section className="relative z-10 px-4 sm:px-6 lg:px-8 pt-14 md:pt-20 pb-10">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7 }}
-            className="flex flex-col lg:flex-row items-center gap-12"
-          >
-            <div className="flex-1 max-w-2xl text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-indigo-100/80 text-indigo-700 rounded-full text-xs font-semibold tracking-wider uppercase mb-6 border border-indigo-200">
-                <Cloud size={16} />
-                Cloud VPS Hosting
-              </div>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-slate-900 mb-4 leading-[1.15]">
-                High‑performance{" "}
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-purple-600">
-                  virtual servers
-                </span>
-              </h1>
-              <p className="text-lg text-slate-500 max-w-xl mb-8 font-medium leading-relaxed">
-                Deploy in{" "}
-                <span className="text-slate-700 font-bold">60 seconds</span> on
-                enterprise NVMe storage. Root access, global data centres, and
-                24/7 expert support – all included.
-              </p>
-              <button
-                onClick={() =>
-                  pricingRef.current?.scrollIntoView({ behavior: "smooth" })
-                }
-                className="group inline-flex items-center justify-center gap-2 px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-2xl font-bold text-sm tracking-wide hover:from-indigo-700 hover:to-purple-700 transition-all shadow-xl shadow-indigo-200/50"
-              >
-                View Plans & Pricing
-                <ArrowRight
-                  size={18}
-                  className="group-hover:translate-x-1 transition-transform"
-                />
-              </button>
-            </div>
-
-            <div className="flex-1 w-full max-w-md lg:max-w-none">
-              <div className="bg-white/80 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-xl shadow-indigo-100/50 border border-indigo-100 relative overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50/50 to-white pointer-events-none" />
-                <div className="relative z-10 grid grid-cols-2 gap-4">
-                  {[
-                    { icon: Cpu, label: "vCPU", value: "Up to 12" },
-                    { icon: Database, label: "RAM", value: "Up to 48 GB" },
-                    { icon: HardDrive, label: "NVMe", value: "Up to 500 GB" },
-                    { icon: Globe, label: "Locations", value: "15+ worldwide" },
-                  ].map((spec, i) => (
-                    <div
-                      key={i}
-                      className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm"
-                    >
-                      <spec.icon className="text-indigo-600 mb-2" size={24} />
-                      <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">
-                        {spec.label}
-                      </p>
-                      <p className="text-xl font-black text-slate-800">
-                        {spec.value}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-                <Cloud
-                  size={180}
-                  className="absolute -bottom-10 -right-10 text-indigo-100/40 rotate-12"
-                />
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </section> */}
-
-      {/* Feature Highlights */}
-      {/* <section className="max-w-7xl mx-auto px-6 py-12 relative z-10">
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
-        >
-          {[
-            {
-              icon: Zap,
-              title: "Instant Setup",
-              desc: "Servers are provisioned in less than 60 seconds.",
-              color: "from-yellow-500 to-orange-500",
-            },
-            {
-              icon: Activity,
-              title: "99.9% Uptime",
-              desc: "Enterprise SLA guaranteed for all business nodes.",
-              color: "from-emerald-500 to-teal-500",
-            },
-            {
-              icon: Globe,
-              title: "Global Network",
-              desc: "Choose from 15+ locations worldwide for low latency.",
-              color: "from-blue-500 to-cyan-500",
-            },
-            {
-              icon: Lock,
-              title: "DDoS Protection",
-              desc: "Included as standard on all our cloud instances.",
-              color: "from-purple-500 to-pink-500",
-            },
-          ].map((feature, i) => (
-            <motion.div
-              key={i}
-              variants={itemVariants}
-              whileHover={{ y: -5 }}
-              className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 border border-slate-100 shadow-sm hover:shadow-lg transition-all"
-            >
-              <div
-                className={`w-12 h-12 bg-gradient-to-br ${feature.color} rounded-xl flex items-center justify-center mb-4 text-white shadow-md`}
-              >
-                <feature.icon size={22} />
-              </div>
-              <h4 className="font-black text-slate-800 mb-2">
-                {feature.title}
-              </h4>
-              <p className="text-sm text-slate-500 font-medium leading-relaxed">
-                {feature.desc}
-              </p>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section> */}
-
-      {/* Plans Section (ref for scrolling) */}
+      {/* Plans Section */}
       <div ref={pricingRef} className="max-w-[1600px] mx-auto px-6 py-6">
         {/* Header */}
         <div className="text-center mb-6">
@@ -276,7 +422,7 @@ export default function VpsPlans() {
                     : "text-slate-500 hover:bg-slate-50"
                 }`}
             >
-              <Terminal size={20} />
+              <Icon name="terminal" size={20} />
               LINUX VPS
             </button>
             <button
@@ -288,7 +434,7 @@ export default function VpsPlans() {
                     : "text-slate-500 hover:bg-slate-50"
                 }`}
             >
-              <Monitor size={20} />
+              <Icon name="monitor" size={20} />
               WINDOWS VPS
             </button>
           </div>
@@ -310,131 +456,16 @@ export default function VpsPlans() {
 
           return (
             <div className={`grid ${gridClass} gap-4`}>
-              {plans?.map((plan, index) => {
-                const isPopular = index === popularIdx;
-                return (
-                  <motion.div
-                    key={plan.id}
-                    initial={{ opacity: 0, y: 40 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.07 }}
-                    whileHover={{ y: -8, transition: { duration: 0.2 } }}
-                    className={`relative flex flex-col bg-white rounded-2xl overflow-hidden border transition-all duration-300
-                      hover:shadow-xl group cursor-pointer
-                      ${
-                        isPopular
-                          ? "border-indigo-300 shadow-lg shadow-indigo-100/70 ring-2 ring-indigo-200"
-                          : "border-slate-100 shadow-md hover:border-indigo-200"
-                      }`}
-                  >
-                    {isPopular && (
-                      <div className="absolute -top-px left-0 right-0 flex justify-center">
-                        <div className="bg-gradient-to-r from-amber-400 to-orange-500 text-white text-[10px] font-black px-5 py-1 rounded-b-xl flex items-center gap-1.5 shadow-md">
-                          <Star className="w-3 h-3" fill="currentColor" />
-                          MOST POPULAR
-                        </div>
-                      </div>
-                    )}
-
-                    <div
-                      className={`h-1 w-full ${
-                        isPopular
-                          ? "bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400"
-                          : "bg-gradient-to-r from-indigo-400 via-violet-400 to-fuchsia-400"
-                      }`}
-                    />
-
-                    <div
-                      className={`flex flex-col flex-1 p-5 ${isPopular ? "pt-7" : "pt-5"}`}
-                    >
-                      <div className="mb-3">
-                        <h3 className="text-base font-black text-slate-800 tracking-tight truncate">
-                          {plan.name}
-                        </h3>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                          <span className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider">
-                            Global Deploy
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="mb-4 pb-4 border-b border-slate-100">
-                        <div className="flex items-baseline gap-1">
-                          <span className="text-2xl font-black text-slate-900 tracking-tight">
-                            {formatINR(plan.priceMonthly)}
-                          </span>
-                          <span className="text-slate-400 text-xs font-medium">
-                            /mo
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="flex flex-col gap-2.5 flex-1 mb-5">
-                        {[
-                          {
-                            icon: Cpu,
-                            label: "vCPU",
-                            value: `${plan.vcpu} Cores`,
-                          },
-                          { icon: MemoryStick, label: "RAM", value: plan.ram },
-                          {
-                            icon: HardDrive,
-                            label: "NVMe",
-                            value: plan.storage,
-                          },
-                          { icon: Wifi, label: "Speed", value: plan.portSpeed },
-                          {
-                            icon: RotateCcw,
-                            label: "Backup",
-                            value: plan.backups,
-                          },
-                        ].map(({ icon: Icon, label, value }) => (
-                          <div
-                            key={label}
-                            className="flex items-center justify-between gap-2"
-                          >
-                            <div className="flex items-center gap-1.5 min-w-0">
-                              <div
-                                className={`p-1 rounded-md flex-shrink-0 ${isPopular ? "bg-amber-50 text-amber-600" : "bg-indigo-50 text-indigo-500"}`}
-                              >
-                                <Icon size={11} />
-                              </div>
-                              <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wide">
-                                {label}
-                              </span>
-                            </div>
-                            <span className="text-xs font-bold text-slate-700 text-right truncate">
-                              {value}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-
-                      <button
-                        onClick={() =>
-                          navigate(
-                            `/vps/configure/${type}/${plan.id || plan._id}`,
-                          )
-                        }
-                        className={`w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest transition-all duration-300
-                          flex items-center justify-center gap-2 group-hover:gap-3
-                          ${
-                            isPopular
-                              ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white shadow-md shadow-orange-200 hover:shadow-lg hover:shadow-orange-300"
-                              : "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-200 hover:shadow-lg hover:shadow-indigo-300"
-                          }`}
-                      >
-                        Deploy
-                        <ArrowRight
-                          size={13}
-                          className="transition-transform group-hover:translate-x-0.5"
-                        />
-                      </button>
-                    </div>
-                  </motion.div>
-                );
-              })}
+              {plans?.map((plan, index) => (
+                <VpsPlanCard
+                  key={plan.id}
+                  plan={plan}
+                  index={index}
+                  isPopular={index === popularIdx}
+                  type={type}
+                  onNavigate={(url) => navigate(url)}
+                />
+              ))}
             </div>
           );
         })()}

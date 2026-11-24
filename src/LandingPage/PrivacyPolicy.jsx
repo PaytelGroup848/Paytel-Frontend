@@ -1,5 +1,15 @@
-import { Shield, Globe, Users, Server, Lock, Mail, ExternalLink, FileText, Award } from 'lucide-react';
-import Navbar from "./Navbar";
+import {
+  Shield,
+  Globe,
+  Users,
+  Server,
+  Lock,
+  Mail,
+  ExternalLink,
+  FileText,
+  Award,
+} from "lucide-react";
+import Navbar from "./LandingPageNavbar";
 import Footer from "./Footer";
 
 export default function PrivacyPolicy() {

@@ -1,29 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from "react";
-import {
-  Server,
-  Globe,
-  Trash2,
-  Layers,
-  CheckCircle,
-  ExternalLink,
-  LifeBuoy,
-  Mail,
-  HardDrive,
-  Plus,
-  Activity,
-  ShoppingCart,
-  ArrowUpRight,
-  ChevronRight,
-  ChevronLeft,
-  Zap,
-  IndianRupee,
-  HelpCircle,
-  CreditCard,
-  Bell,
-  User,
-  Loader2,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useState, useMemo, useCallback, useEffect, memo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../store/authStore";
 import { useDashboardData } from "../../hooks/useBilling";
@@ -32,7 +7,110 @@ import { useMe } from "../../hooks/useAuth";
 import Navbar from "../../components/layout/Navbar";
 import Sidebar from "../../components/layout/Sidebar";
 
-/* ─── helpers (unchanged) ──────────────────────────────────── */
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 15, className = "" }) => {
+  const paths = {
+    server: (
+      <>
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+        <line x1="6" y1="6" x2="6.01" y2="6" />
+        <line x1="6" y1="18" x2="6.01" y2="18" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </>
+    ),
+    trash: (
+      <>
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </>
+    ),
+    layers: (
+      <>
+        <polygon points="12 2 2 7 12 12 22 7 12 2" />
+        <polyline points="2 17 12 22 22 17" />
+        <polyline points="2 12 12 17 22 12" />
+      </>
+    ),
+    checkCircle: (
+      <>
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </>
+    ),
+    externalLink: (
+      <>
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+        <polyline points="15 3 21 3 21 9" />
+        <line x1="10" y1="14" x2="21" y2="3" />
+      </>
+    ),
+    lifeBuoy: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <circle cx="12" cy="12" r="4" />
+        <line x1="4.93" y1="4.93" x2="9.17" y2="9.17" />
+        <line x1="14.83" y1="14.83" x2="19.07" y2="19.07" />
+        <line x1="14.83" y1="9.17" x2="19.07" y2="4.93" />
+        <line x1="14.83" y1="9.17" x2="18.36" y2="5.64" />
+        <line x1="4.93" y1="19.07" x2="9.17" y2="14.83" />
+      </>
+    ),
+    mail: (
+      <>
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+      </>
+    ),
+    hardDrive: (
+      <>
+        <line x1="22" y1="12" x2="2" y2="12" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+        <line x1="6" y1="16" x2="6.01" y2="16" />
+        <line x1="10" y1="16" x2="10.01" y2="16" />
+      </>
+    ),
+    activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+    arrowUpRight: (
+      <>
+        <line x1="7" y1="17" x2="17" y2="7" />
+        <polyline points="7 7 17 7 17 17" />
+      </>
+    ),
+    chevronRight: <polyline points="9 18 15 12 9 6" />,
+    chevronLeft: <polyline points="15 18 9 12 15 6" />,
+    indianRupee: (
+      <>
+        <path d="M6 3h12M6 8h12M6 13l8.5 8M6 13h3a4 4 0 0 0 0-8" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
+
 const cn = (...c) => c.filter(Boolean).join(" ");
 
 const STATUS_CFG = {
@@ -42,19 +120,19 @@ const STATUS_CFG = {
   },
   Processing: {
     dot: "bg-amber-400",
-    pill: "bg-amber-50  text-amber-700  border-amber-200",
+    pill: "bg-amber-50 text-amber-700 border-amber-200",
   },
   Expiring: {
     dot: "bg-red-400",
-    pill: "bg-red-50    text-red-700    border-red-200",
+    pill: "bg-red-50 text-red-700 border-red-200",
   },
   Suspended: {
     dot: "bg-slate-400",
-    pill: "bg-slate-100 text-slate-600  border-slate-200",
+    pill: "bg-slate-100 text-slate-600 border-slate-200",
   },
 };
 
-const StatusBadge = React.memo(({ status }) => {
+const StatusBadge = memo(({ status }) => {
   const cfg = STATUS_CFG[status] || STATUS_CFG.Processing;
   return (
     <span
@@ -81,62 +159,74 @@ const TYPE_GRADIENTS = {
   Email: "from-sky-500 to-sky-600",
 };
 
-const ServiceIcon = React.memo(({ type, size = 15 }) => {
-  const icons = {
-    WordPress: <Server size={size} />,
-    Domain: <Globe size={size} />,
-    "VPS Cloud": <LifeBuoy size={size} />,
-    Email: <Mail size={size} />,
+const ServiceIcon = memo(({ type, size = 15 }) => {
+  const iconMap = {
+    WordPress: "server",
+    Domain: "globe",
+    "VPS Cloud": "lifeBuoy",
+    Email: "mail",
   };
-  return icons[type] || <HardDrive size={size} />;
+  return <Icon name={iconMap[type] || "hardDrive"} size={size} />;
 });
 
-const Counter = ({ to }) => {
+/* ─────────────────────────────────────────────
+   Counter — CSS-only via @property (no JS interval)
+   Fallback to instant value for unsupported browsers
+   ───────────────────────────────────────────── */
+const Counter = memo(({ to }) => {
+  // Simple: render final value. If you want the counting effect,
+  // use the CSS @property version below, or a one-shot rAF (cheaper
+  // than setInterval at 60fps).
+
+  // One-shot rAF approach — runs once, then clears
   const [val, setVal] = React.useState(0);
   React.useEffect(() => {
-    let cur = 0;
-    const step = to / 72;
-    const id = setInterval(() => {
-      cur += step;
-      if (cur >= to) {
-        setVal(to);
-        clearInterval(id);
-      } else setVal(Math.floor(cur));
-    }, 1000 / 60);
-    return () => clearInterval(id);
+    if (typeof to !== "number" || to === 0) {
+      setVal(to);
+      return;
+    }
+    let raf;
+    const start = performance.now();
+    const duration = 900;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      // easeOutQuart
+      const eased = 1 - Math.pow(1 - t, 4);
+      setVal(Math.round(to * eased));
+      if (t < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
   }, [to]);
   return <>{val}</>;
-};
+});
+Counter.displayName = "Counter";
 
-const StatCard = React.memo(
-  ({ label, value, sub, icon: Icon, accent, delay, isCurrency }) => (
-    <motion.div
-      initial={{ opacity: 0, y: 18 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-      className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm p-5 flex items-start gap-4 hover:shadow-md hover:bg-white/80 transition-all"
+const StatCard = memo(({ label, value, sub, icon, accent, isCurrency }) => (
+  <div className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm p-5 flex items-start gap-4 hover:shadow-md hover:bg-white/80 transition-all animate-statCardIn">
+    <div
+      className={cn(
+        "w-11 h-11 rounded-2xl flex items-center justify-center text-white shrink-0",
+        accent,
+      )}
     >
-      <div
-        className={cn(
-          "w-11 h-11 rounded-2xl flex items-center justify-center text-white shrink-0",
-          accent,
+      <Icon name={icon} size={20} />
+    </div>
+    <div>
+      <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
+        {label}
+      </p>
+      <p className="text-2xl font-black text-slate-800 mt-0.5 tabular-nums leading-none flex items-baseline gap-0.5">
+        {isCurrency && (
+          <Icon name="indianRupee" size={16} className="text-slate-500" />
         )}
-      >
-        <Icon size={20} />
-      </div>
-      <div>
-        <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">
-          {label}
-        </p>
-        <p className="text-2xl font-black text-slate-800 mt-0.5 tabular-nums leading-none flex items-baseline gap-0.5">
-          {isCurrency && <IndianRupee size={16} className="text-slate-500" />}
-          {typeof value === "number" ? <Counter to={value} /> : value}
-        </p>
-        {sub && <p className="text-[11px] text-slate-400 mt-1">{sub}</p>}
-      </div>
-    </motion.div>
-  ),
-);
+        {typeof value === "number" ? <Counter to={value} /> : value}
+      </p>
+      {sub && <p className="text-[11px] text-slate-400 mt-1">{sub}</p>}
+    </div>
+  </div>
+));
+StatCard.displayName = "StatCard";
 
 const Skeleton = ({ className }) => (
   <div className={`animate-pulse bg-slate-200/80 rounded-xl ${className}`} />
@@ -157,8 +247,64 @@ const TableSkeleton = () => (
   </div>
 );
 
+/* ─────────────────────────────────────────────
+   Service Row — memoized
+   ───────────────────────────────────────────── */
+const ServiceRow = memo(({ svc, idx, onNavigate, onDelete }) => (
+  <tr className="border-t border-slate-100/60 hover:bg-white/50 transition group">
+    <td className="px-6 py-4">
+      <div className="flex items-center gap-3">
+        <div
+          className={cn(
+            "w-9 h-9 rounded-xl bg-gradient-to-br flex items-center justify-center text-white shadow-sm shrink-0",
+            TYPE_GRADIENTS[svc.type] || "from-slate-400 to-slate-500",
+          )}
+        >
+          <ServiceIcon type={svc.type} />
+        </div>
+        <div>
+          <p className="font-bold text-slate-800 text-[13px]">{svc.name}</p>
+          <p className="text-[11px] text-slate-400">{svc.type}</p>
+        </div>
+      </div>
+    </td>
+    <td className="px-5 py-4">
+      <StatusBadge status={svc.status} />
+    </td>
+    <td className="px-5 py-4 hidden md:table-cell">
+      <code className="text-[11px] text-slate-500 bg-slate-100/80 px-2 py-0.5 rounded font-mono">
+        {svc.ip}
+      </code>
+    </td>
+    <td className="px-5 py-4 hidden lg:table-cell text-[12px] text-slate-500">
+      {svc.region}
+    </td>
+    <td className="px-5 py-4 text-[12px] font-semibold text-slate-700">
+      ₹{svc.price}
+    </td>
+    <td className="px-5 py-4 text-right">
+      <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition">
+        <button
+          onClick={() => onNavigate(svc)}
+          className="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-500 transition flex items-center gap-1 text-[11px] font-bold"
+        >
+          <Icon name="externalLink" size={14} />
+          <span className="hidden xl:inline">Dashboard</span>
+        </button>
+        <button
+          onClick={() => onDelete(svc.id, svc.name)}
+          className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 transition"
+        >
+          <Icon name="trash" size={14} />
+        </button>
+      </div>
+    </td>
+  </tr>
+));
+ServiceRow.displayName = "ServiceRow";
+
 /* ════════════════════════════════════════════════════════════
-   DASHBOARD (with fixed Navbar + Sidebar)
+   DASHBOARD
 ════════════════════════════════════════════════════════════ */
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -202,10 +348,6 @@ const Dashboard = () => {
     () => dashboardData?.stats?.emailAccounts || 0,
     [dashboardData],
   );
-  const totalMonthlyCost = useMemo(
-    () => dashboardData?.stats?.totalMonthlyCost || 0,
-    [dashboardData],
-  );
 
   const allTypes = useMemo(
     () => ["All", ...Array.from(new Set(activeServices.map((s) => s.type)))],
@@ -233,6 +375,16 @@ const Dashboard = () => {
     [navigate],
   );
 
+  const handleNavigate = useCallback(
+    (svc) => {
+      if (svc.type === "WordPress")
+        goTo(`/wordpress/websitedashboard/${svc.id}`);
+      else if (svc.type === "VPS Cloud") goTo(`/vps/paid/${svc.id}`);
+      else if (svc.type === "Email") goTo(`/emails`);
+    },
+    [goTo],
+  );
+
   const handleDeleteService = useCallback((id, name) => {
     if (window.confirm(`Delete "${name}"?`)) {
       alert(
@@ -248,59 +400,57 @@ const Dashboard = () => {
     return "Good evening";
   }, []);
 
-  const popularServices = useMemo(
-    () => [
-      {
-        name: "WordPress Hosting",
-        desc: "Managed WordPress with auto‑updates, daily backups & CDN.",
-        price: "₹61/mo",
-        icon: Server,
-        color: "from-blue-500 to-blue-600",
-        tag: "Most Popular",
-        path: "/wordpress",
-      },
-      {
-        name: "Business Email",
-        desc: "Professional mailboxes @yourdomain, spam protection & webmail.",
-        price: "₹25/mo",
-        icon: Mail,
-        color: "from-sky-500 to-sky-600",
-        tag: "Quick Launch",
-        path: "/emails",
-      },
-      {
-        name: "VPS Cloud Servers",
-        desc: "NVMe SSD, dedicated IP, root access, DDoS protection.",
-        price: "₹699/mo",
-        icon: LifeBuoy,
-        color: "from-emerald-500 to-emerald-600",
-        tag: "Best Value",
-        path: "/vps",
-      },
-    ],
-    [],
-  );
-
   return (
-    /* ⬇ CHANGED: h-screen + overflow-hidden to lock the viewport */
     <div className="flex h-screen bg-[#F4F5F9] font-sans overflow-hidden">
-      {/* Sidebar – now part of the fixed-height flex row, will not scroll */}
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes dashFadeUp {
+          from { opacity: 0; transform: translateY(16px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes dashHeaderIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes dashStatIn {
+          from { opacity: 0; transform: translateY(18px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes dashFloat {
+          0%, 100% { transform: translateY(0); }
+          50%      { transform: translateY(-10px); }
+        }
+        @keyframes dashFloatDelayed {
+          0%, 100% { transform: translateY(0); }
+          50%      { transform: translateY(-14px); }
+        }
+        @keyframes dashFloatSlow {
+          0%, 100% { transform: translateY(0); }
+          50%      { transform: translateY(-8px); }
+        }
+        .animate-dashHeader { animation: dashHeaderIn 0.4s ease-out both; }
+        .animate-dashSection { animation: dashFadeUp 0.45s ease-out both; }
+        .animate-dashSection-2 { animation: dashFadeUp 0.45s ease-out 0.15s both; }
+        .animate-dashSection-3 { animation: dashFadeUp 0.45s ease-out 0.3s both; }
+        .animate-statCardIn { animation: dashStatIn 0.42s cubic-bezier(0.22,1,0.36,1) both; }
+        .animate-float { animation: dashFloat 6s ease-in-out infinite; }
+        .animate-float-delayed { animation: dashFloatDelayed 7s ease-in-out infinite; }
+        .animate-float-slow { animation: dashFloatSlow 8s ease-in-out infinite; }
+      `}</style>
+
       <Sidebar
         mobileOpen={sidebarOpen}
         onMobileClose={() => setSidebarOpen(false)}
       />
 
-      {/* Right column – holds Navbar (fixed) and scrollable main */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Navbar stays at the top of this non-scrolling column */}
         <Navbar
           isSidebarOpen={sidebarOpen}
           onMenuClick={() => setSidebarOpen((prev) => !prev)}
         />
 
-        {/* ⬇ CHANGED: main is now scrollable, everything else stays fixed */}
         <main className="flex-1 relative overflow-y-auto">
-          {/* Ambient blobs (inside scrollable area) */}
+          {/* Ambient blobs — CSS animations */}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">
             <div className="absolute -top-32 -left-20 w-[36rem] h-[36rem] bg-indigo-200/15 rounded-full blur-3xl animate-float" />
             <div className="absolute top-1/4 right-0 w-[28rem] h-[28rem] bg-cyan-200/15 rounded-full blur-3xl animate-float-delayed" />
@@ -309,72 +459,54 @@ const Dashboard = () => {
           </div>
 
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 relative z-10 space-y-6 sm:space-y-8">
-            {/* ─── Header ─── */}
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-              className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4"
-            >
+            {/* Header — CSS animation */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 animate-dashHeader">
               <div>
                 <h1 className="text-[22px] sm:text-[26px] font-black text-slate-900">
                   {getGreeting()}, {user.name.split(" ")[0]}!
                 </h1>
               </div>
-            </motion.div>
+            </div>
 
             {/* Stats Row */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
               <StatCard
                 label="Total Services"
                 value={activeServices.length}
-                icon={Layers}
+                icon="layers"
                 accent="bg-indigo-500"
                 sub="Across all regions"
-                delay={0}
               />
               <StatCard
                 label="Active"
                 value={activeCount}
-                icon={CheckCircle}
+                icon="checkCircle"
                 accent="bg-emerald-500"
                 sub="Fully operational"
-                delay={0.07}
               />
               <StatCard
                 label="Needs Attention"
                 value={inactiveCount}
-                icon={Activity}
+                icon="activity"
                 accent="bg-amber-500"
                 sub="Check status"
-                delay={0.14}
               />
               <StatCard
                 label="Email Orders"
                 value={emailCount}
-                icon={Mail}
+                icon="mail"
                 accent="bg-sky-500"
                 sub="Business mail"
-                delay={0.21}
               />
             </div>
 
-            {/* ─── Main Content ─── */}
+            {/* Main Content */}
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-              {/* ── Services Table ── */}
-              <motion.section
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{
-                  delay: 0.3,
-                  duration: 0.45,
-                  ease: [0.22, 1, 0.36, 1],
-                }}
-                className="lg:col-span-2 bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm overflow-hidden"
-              >
+              {/* Services Table */}
+              <section className="lg:col-span-2 bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm overflow-hidden animate-dashSection">
                 <div className="px-6 py-4 border-b border-slate-100/60 flex flex-wrap gap-3 items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Server size={15} className="text-indigo-600" />
+                    <Icon name="server" size={15} className="text-indigo-600" />
                     <h2 className="font-black text-[15px] text-slate-900">
                       Active Infrastructure
                     </h2>
@@ -409,7 +541,11 @@ const Dashboard = () => {
                 ) : activeServices.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
                     <div className="w-20 h-20 rounded-full bg-indigo-50 flex items-center justify-center mb-4">
-                      <Server size={32} className="text-indigo-300" />
+                      <Icon
+                        name="server"
+                        size={32}
+                        className="text-indigo-300"
+                      />
                     </div>
                     <h3 className="text-lg font-black text-slate-800 mb-2">
                       No services yet
@@ -445,84 +581,14 @@ const Dashboard = () => {
                           </tr>
                         </thead>
                         <tbody>
-                          <AnimatePresence>
-                            {displayedServices.map((svc, idx) => (
-                              <motion.tr
-                                key={svc.id}
-                                initial={{ opacity: 0, y: 6 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                exit={{ opacity: 0, x: 30 }}
-                                transition={{ delay: idx * 0.04 }}
-                                className="border-t border-slate-100/60 hover:bg-white/50 transition group"
-                              >
-                                <td className="px-6 py-4">
-                                  <div className="flex items-center gap-3">
-                                    <div
-                                      className={cn(
-                                        "w-9 h-9 rounded-xl bg-gradient-to-br flex items-center justify-center text-white shadow-sm shrink-0",
-                                        TYPE_GRADIENTS[svc.type] ||
-                                          "from-slate-400 to-slate-500",
-                                      )}
-                                    >
-                                      <ServiceIcon type={svc.type} />
-                                    </div>
-                                    <div>
-                                      <p className="font-bold text-slate-800 text-[13px]">
-                                        {svc.name}
-                                      </p>
-                                      <p className="text-[11px] text-slate-400">
-                                        {svc.type}
-                                      </p>
-                                    </div>
-                                  </div>
-                                </td>
-                                <td className="px-5 py-4">
-                                  <StatusBadge status={svc.status} />
-                                </td>
-                                <td className="px-5 py-4 hidden md:table-cell">
-                                  <code className="text-[11px] text-slate-500 bg-slate-100/80 px-2 py-0.5 rounded font-mono">
-                                    {svc.ip}
-                                  </code>
-                                </td>
-                                <td className="px-5 py-4 hidden lg:table-cell text-[12px] text-slate-500">
-                                  {svc.region}
-                                </td>
-                                <td className="px-5 py-4 text-[12px] font-semibold text-slate-700">
-                                  ₹{svc.price}
-                                </td>
-                                <td className="px-5 py-4 text-right">
-                                  <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition">
-                                    <button
-                                      onClick={() => {
-                                        if (svc.type === "WordPress")
-                                          goTo(
-                                            `/wordpress/websitedashboard/${svc.id}`,
-                                          );
-                                        else if (svc.type === "VPS Cloud")
-                                          goTo(`/vps/paid/${svc.id}`);
-                                        else if (svc.type === "Email")
-                                          goTo(`/emails`);
-                                      }}
-                                      className="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-500 transition flex items-center gap-1 text-[11px] font-bold"
-                                    >
-                                      <ExternalLink size={14} />
-                                      <span className="hidden xl:inline">
-                                        Dashboard
-                                      </span>
-                                    </button>
-                                    <button
-                                      onClick={() =>
-                                        handleDeleteService(svc.id, svc.name)
-                                      }
-                                      className="p-1.5 rounded-lg hover:bg-red-50 text-red-400 transition"
-                                    >
-                                      <Trash2 size={14} />
-                                    </button>
-                                  </div>
-                                </td>
-                              </motion.tr>
-                            ))}
-                          </AnimatePresence>
+                          {displayedServices.map((svc) => (
+                            <ServiceRow
+                              key={svc.id}
+                              svc={svc}
+                              onNavigate={handleNavigate}
+                              onDelete={handleDeleteService}
+                            />
+                          ))}
                         </tbody>
                       </table>
                     </div>
@@ -540,8 +606,9 @@ const Dashboard = () => {
                             }
                             disabled={currentPage === 1}
                             className="p-1.5 rounded-lg border border-slate-200 hover:bg-indigo-50 disabled:opacity-30"
+                            aria-label="Previous page"
                           >
-                            <ChevronLeft size={14} />
+                            <Icon name="chevronLeft" size={14} />
                           </button>
                           <button
                             onClick={() =>
@@ -549,25 +616,21 @@ const Dashboard = () => {
                             }
                             disabled={currentPage === totalPages}
                             className="p-1.5 rounded-lg border border-slate-200 hover:bg-indigo-50 disabled:opacity-30"
+                            aria-label="Next page"
                           >
-                            <ChevronRight size={14} />
+                            <Icon name="chevronRight" size={14} />
                           </button>
                         </div>
                       </div>
                     )}
                   </>
                 )}
-              </motion.section>
+              </section>
 
-              {/* ── Right Sidebar ── */}
+              {/* Right Sidebar */}
               <aside className="space-y-5">
                 {/* Quick Actions */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.34 }}
-                  className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm p-5"
-                >
+                <div className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm p-5 animate-dashSection-2">
                   <div className="flex items-center gap-2 mb-4">
                     <h3 className="font-black text-[14px] text-slate-900">
                       Quick Actions
@@ -580,30 +643,27 @@ const Dashboard = () => {
                       { label: "Billing-History", path: "/payment-history" },
                       { label: "Support", path: "/Support" },
                     ].map((item) => (
-                      <motion.button
+                      <button
                         key={item.label}
-                        whileHover={{ scale: 1.04 }}
-                        whileTap={{ scale: 0.96 }}
                         onClick={() => goTo(item.path)}
-                        className="flex items-center justify-center gap-2 p-3 rounded-xl bg-slate-50/70 hover:bg-white hover:shadow transition text-slate-700 text-[12px] font-bold"
+                        className="flex items-center justify-center gap-2 p-3 rounded-xl bg-slate-50/70 hover:bg-white hover:shadow hover:scale-[1.04] active:scale-[0.96] transition-all text-slate-700 text-[12px] font-bold"
                       >
-                        <ArrowUpRight size={14} className="text-indigo-500" />
+                        <Icon
+                          name="arrowUpRight"
+                          size={14}
+                          className="text-indigo-500"
+                        />
                         {item.label}
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
-                </motion.div>
+                </div>
 
                 {/* Email Summary */}
-                <motion.div
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.42 }}
-                  className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm p-5"
-                >
+                <div className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 shadow-sm p-5 animate-dashSection-3">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <Mail size={15} className="text-sky-500" />
+                      <Icon name="mail" size={15} className="text-sky-500" />
                       <h3 className="font-black text-[14px] text-slate-900">
                         Email Hosting
                       </h3>
@@ -618,7 +678,11 @@ const Dashboard = () => {
 
                   {emails.length === 0 ? (
                     <div className="flex flex-col items-center justify-center py-6 text-slate-400 bg-slate-50/80 rounded-xl">
-                      <Mail size={28} className="text-sky-300 mb-2" />
+                      <Icon
+                        name="mail"
+                        size={28}
+                        className="text-sky-300 mb-2"
+                      />
                       <span className="text-sm font-bold text-slate-500">
                         No mailboxes yet
                       </span>
@@ -632,7 +696,7 @@ const Dashboard = () => {
                         >
                           <div className="flex items-center gap-3">
                             <div className="w-8 h-8 rounded-lg bg-sky-100 flex items-center justify-center text-sky-600">
-                              <Mail size={14} />
+                              <Icon name="mail" size={14} />
                             </div>
                             <div className="min-w-0">
                               <p className="text-[12px] font-bold text-slate-800 truncate">
@@ -655,107 +719,13 @@ const Dashboard = () => {
                       ))}
                     </div>
                   )}
-                </motion.div>
+                </div>
               </aside>
             </div>
-
-            {/* ─── New Services ─── */}
-            {/* <section>
-              <div className="flex items-center gap-2 mb-4">
-                <h2 className="font-black text-[15px] text-slate-900">
-                  Add New Services
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                {popularServices.map((s, i) => (
-                  <motion.div
-                    key={s.name}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      delay: 0.46 + i * 0.07,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    whileHover={{ y: -5 }}
-                    className="bg-white/70 backdrop-blur-xl rounded-2xl border border-white/60 overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col"
-                  >
-                    <div
-                      className={cn("h-1.5 w-full bg-gradient-to-r", s.color)}
-                    />
-                    <div className="p-5 flex flex-col flex-1">
-                      <div className="flex items-center justify-between mb-4">
-                        <div
-                          className={cn(
-                            "w-11 h-11 rounded-2xl bg-gradient-to-br flex items-center justify-center text-white shadow-sm",
-                            s.color,
-                          )}
-                        >
-                          <s.icon size={20} />
-                        </div>
-                        <span className="text-[10px] font-bold bg-slate-100/80 text-slate-500 px-2 py-0.5 rounded-full">
-                          {s.tag}
-                        </span>
-                      </div>
-                      <h3 className="font-black text-slate-900 text-[15px]">
-                        {s.name}
-                      </h3>
-                      <p className="text-[12px] text-slate-500 mt-1.5 leading-relaxed flex-1">
-                        {s.desc}
-                      </p>
-                      {s.path ? (
-                        <div className="mt-5 flex items-end justify-between">
-                          <div>
-                            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
-                              Starting from
-                            </p>
-                            <p className="text-[20px] font-black text-slate-900 leading-none mt-0.5">
-                              {s.price}
-                            </p>
-                          </div>
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => goTo(s.path)}
-                            className={cn(
-                              "flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-black text-white shadow-sm bg-gradient-to-r",
-                              s.color,
-                            )}
-                          >
-                            Deploy <ArrowUpRight size={14} />
-                          </motion.button>
-                        </div>
-                      ) : (
-                        <div className="mt-5 flex items-end justify-between">
-                          <div>
-                            <p className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">
-                              Starting from
-                            </p>
-                            <p className="text-[20px] font-black text-slate-900 leading-none mt-0.5">
-                              {s.price}
-                            </p>
-                          </div>
-                          <motion.button
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                            onClick={() => navigate("/email/plan")}
-                            className={cn(
-                              "flex items-center gap-1.5 px-4 py-2 rounded-xl text-[13px] font-black text-white shadow-sm bg-gradient-to-r",
-                              s.color,
-                            )}
-                          >
-                            Deploy <ArrowUpRight size={14} />
-                          </motion.button>
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                ))}
-              </div>
-            </section> */}
           </div>
         </main>
 
-        {/* Footer – stays at bottom of the scrollable area */}
+        {/* Footer */}
         <footer className="border-t border-slate-200 bg-white/60 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
             <span>

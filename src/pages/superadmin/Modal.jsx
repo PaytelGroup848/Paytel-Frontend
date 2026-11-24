@@ -1,6 +1,34 @@
-import { useEffect, useRef } from "react";
-import { X } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useRef, memo } from "react";
+
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 16, className = "" }) => {
+  const paths = {
+    x: (
+      <>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
 
 export default function Modal({
   isOpen,
@@ -57,46 +85,53 @@ export default function Modal({
     if (e.target === overlayRef.current) onClose();
   };
 
-  return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          ref={overlayRef}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
-          onClick={handleOverlayClick}
-          className={`fixed inset-0 z-50 flex items-center justify-center px-4 ${styles.overlay}`}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className={`relative w-full ${sizeMap[size]} rounded-2xl shadow-xl overflow-hidden ${styles.panel}`}
-          >
-            {/* Header */}
-            <div
-              className={`flex items-center justify-between px-6 py-4 border-b ${styles.header}`}
-            >
-              <h2 className={`text-base font-semibold ${styles.title}`}>
-                {title}
-              </h2>
-              <button
-                onClick={onClose}
-                className={`p-1.5 rounded-lg transition-colors ${styles.close}`}
-                aria-label="Close modal"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+  // Early return — component unmounted when closed
+  if (!isOpen) return null;
 
-            {/* Body */}
-            <div className="px-6 py-5">{children}</div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+  return (
+    <>
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes modalOverlayIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+        @keyframes modalPanelIn {
+          from { opacity: 0; transform: scale(0.96) translateY(10px); }
+          to   { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-modalOverlay { animation: modalOverlayIn 0.18s ease-out both; }
+        .animate-modalPanel { animation: modalPanelIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+      `}</style>
+
+      <div
+        ref={overlayRef}
+        onClick={handleOverlayClick}
+        className={`fixed inset-0 z-50 flex items-center justify-center px-4 ${styles.overlay} animate-modalOverlay`}
+      >
+        <div
+          className={`relative w-full ${sizeMap[size]} rounded-2xl shadow-xl overflow-hidden ${styles.panel} animate-modalPanel`}
+        >
+          {/* Header */}
+          <div
+            className={`flex items-center justify-between px-6 py-4 border-b ${styles.header}`}
+          >
+            <h2 className={`text-base font-semibold ${styles.title}`}>
+              {title}
+            </h2>
+            <button
+              onClick={onClose}
+              className={`p-1.5 rounded-lg transition-colors ${styles.close}`}
+              aria-label="Close modal"
+            >
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+
+          {/* Body */}
+          <div className="px-6 py-5">{children}</div>
+        </div>
+      </div>
+    </>
   );
 }

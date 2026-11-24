@@ -1,141 +1,206 @@
-// Sidebar.jsx (fully updated)
 import { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { motion, AnimatePresence, supportsFlags } from "framer-motion";
+import { NavLink } from "react-router-dom";
+
 import {
   ChevronRight,
   CreditCard,
   Globe,
   Settings,
   X,
-  Cloudy,
   Zap,
   LayoutDashboard,
   LogOut,
-  LifeBuoy,
   Mails,
-  SeparatorVertical,
   Cloud,
+  Headset,
 } from "lucide-react";
+
 import { useSubscription } from "../../hooks/useBilling";
 import { useLogout, useMe } from "../../hooks/useAuth";
-import { MdAccountBalance, MdSupportAgent } from "react-icons/md";
 
 export default function Sidebar({
   mobileOpen = false,
   onMobileClose = () => {},
 }) {
   const [hovered, setHovered] = useState(false);
+
   const [openMenu, setOpenMenu] = useState(null);
-  const [isDesktop, setIsDesktop] = useState(window.innerWidth > 768);
-  const location = useLocation();
+
+  const [isDesktop, setIsDesktop] = useState(
+    typeof window !== "undefined" ? window.innerWidth > 768 : true,
+  );
+
   const subscription = useSubscription();
   const logout = useLogout();
+  const userRoles = useMe();
 
+  // Detect desktop/mobile screen
   useEffect(() => {
-    const handleResize = () => setIsDesktop(window.innerWidth > 768);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const handleResize = () => {
+      setIsDesktop(window.innerWidth > 768);
+    };
+
+    window.addEventListener("resize", handleResize, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+    };
   }, []);
 
   const subscriptions = Array.isArray(subscription?.data)
     ? subscription.data
     : [];
+
   const hasWordPress = subscriptions.some(
-    (s) => s.type === "wordpress" && s.status === "Active",
+    (item) => item.type === "wordpress" && item.status === "Active",
   );
+
   const hasVps = subscriptions.some(
-    (s) => s.type === "vps" && s.status === "Active",
+    (item) => item.type === "vps" && item.status === "Active",
   );
 
-  const isExpanded = isDesktop ? hovered || mobileOpen : mobileOpen;
-
-  const userRoles = useMe();
   const Roles = userRoles?.data?.role;
   const isSuperAdmin = Roles === "superadmin";
 
+  const isExpanded = isDesktop ? hovered || mobileOpen : mobileOpen;
+
+  const sidebarWidth = mobileOpen ? "280px" : isExpanded ? "260px" : "84px";
+
+  const sidebarVisible = mobileOpen || isDesktop;
+
+  // Navigation items
   const navItems = [
-    { label: "Home", to: "/home", icon: LayoutDashboard },
+    {
+      label: "Home",
+      to: "/home",
+      icon: LayoutDashboard,
+    },
     {
       label: "Websites",
       icon: Globe,
       children: [
-        { label: "Buy WordPress", to: "/wordpress" },
+        {
+          label: "Buy WordPress",
+          to: "/wordpress",
+        },
         ...(hasWordPress
-          ? [{ label: "WordPress Dashboard", to: "/websites/wordpress/paid" }]
+          ? [
+              {
+                label: "WordPress Dashboard",
+                to: "/websites/wordpress/paid",
+              },
+            ]
           : []),
-        { label: "PHP Hosting", to: "/php-hosting" },
-        { label: "My PHP Sites", to: "/php-hosting/paid" },
-        // { label: 'NodeJS App', to: '/comingsoon' },
-      ].filter(Boolean),
+        {
+          label: "PHP Hosting",
+          to: "/php-hosting",
+        },
+        {
+          label: "My PHP Sites",
+          to: "/php-hosting/paid",
+        },
+      ],
     },
     {
       label: "Cloud VPS",
       icon: Cloud,
       children: [
-        { label: "VPS Plans", to: "/vps" },
-        ...(hasVps ? [{ label: "VPS Dashboard", to: "/vps/paid" }] : []),
-      ].filter(Boolean),
+        {
+          label: "VPS Plans",
+          to: "/vps",
+        },
+        ...(hasVps
+          ? [
+              {
+                label: "VPS Dashboard",
+                to: "/vps/paid",
+              },
+            ]
+          : []),
+      ],
     },
-
-    // {
-    //   label: "ERP On Cloud",
-    //   to: "/tallyoncloud",
-    //   icon: MdAccountBalance,
-    // },
-
     {
       label: "Emails",
       icon: Mails,
       children: [
-        { label: "Buy Emails", to: "/email/plan" },
-        { label: "Email Dashboard", to: "/emails" },
+        {
+          label: "Buy Emails",
+          to: "/email/plan",
+        },
+        {
+          label: "Email Dashboard",
+          to: "/emails",
+        },
       ],
     },
-
     {
       label: "Billing",
       icon: CreditCard,
       children: [
-        { label: "Subscriptions", to: "/billing/subscriptions" },
-        { label: "Payment-history", to: "/payment-history" },
+        {
+          label: "Subscriptions",
+          to: "/billing/subscriptions",
+        },
+        {
+          label: "Payment-history",
+          to: "/payment-history",
+        },
       ],
     },
-
-    // {
-    //   label: "Software",
-    //   icon: SeparatorVertical,
-    //   children: [
-    //     { label: "Education ERP", to: "/comingsoon" },
-    //     // { label: 'Education ERP', to: 'software/education' },
-    //     // { label: 'Resturants Management', to: 'software/restaurants' },
-    //     { label: "Resturants Management", to: "/comingsoon" },
-    //   ],
-    // },
-
     ...(isSuperAdmin
       ? [
           {
             label: "SuperAdmin",
             icon: Zap,
             children: [
-              { label: "Servers", to: "/superadmin/servers" },
-              { label: "Instances", to: "/superadmin/instances" },
-              { label: "Support", to: "/superadmin/support" },
-              { label: "User Management", to: "/superadmin/users" },
-              { label: "Products", to: "/superadmin/products" },
-              { label: "Invoices", to: "/superadmin/invoices" },
+              {
+                label: "Servers",
+                to: "/superadmin/servers",
+              },
+              {
+                label: "Instances",
+                to: "/superadmin/instances",
+              },
+              {
+                label: "Support",
+                to: "/superadmin/support",
+              },
+              {
+                label: "User Management",
+                to: "/superadmin/users",
+              },
+              {
+                label: "Products",
+                to: "/superadmin/products",
+              },
+              {
+                label: "Invoices",
+                to: "/superadmin/invoices",
+              },
             ],
           },
         ]
       : []),
-    { label: "Settings", to: "/settings", icon: Settings },
-    { label: "Support", to: "/support", icon: MdSupportAgent },
-    // { label: 'Support', to: '/comingsoon', icon: LifeBuoy },
+    {
+      label: "Settings",
+      to: "/settings",
+      icon: Settings,
+    },
+    {
+      label: "Support",
+      to: "/support",
+      icon: Headset,
+    },
   ];
+
   const handleMouseEnter = () => {
-    if (isDesktop) setHovered(true);
+    if (isDesktop) {
+      setHovered(true);
+    }
   };
+
   const handleMouseLeave = () => {
     if (isDesktop) {
       setHovered(false);
@@ -143,74 +208,86 @@ export default function Sidebar({
     }
   };
 
+  const handleNavigation = () => {
+    if (!isDesktop && mobileOpen) {
+      onMobileClose();
+    }
+  };
+
+  const handleLogout = () => {
+    logout.mutate();
+  };
+
   return (
     <>
       {/* Mobile overlay */}
-      <AnimatePresence>
-        {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={onMobileClose}
-            className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-sm md:hidden"
-          />
-        )}
-      </AnimatePresence>
+      {mobileOpen && (
+        <button
+          type="button"
+          aria-label="Close sidebar"
+          onClick={onMobileClose}
+          className="fixed inset-0 z-[60] bg-slate-900/60 md:hidden"
+        />
+      )}
 
-      <motion.aside
+      {/* Sidebar */}
+      <aside
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
-        animate={{
-          width: mobileOpen ? "280px" : isExpanded ? "260px" : "84px",
-          x: mobileOpen || isDesktop ? 0 : -350,
+        style={{
+          width: sidebarWidth,
+          transform: sidebarVisible ? "translateX(0)" : "translateX(-100%)",
         }}
-        transition={{ type: "spring", damping: 25, stiffness: 200 }}
-        className="fixed md:sticky top-0 left-0 h-screen z-[70] flex flex-col bg-white/95 backdrop-blur-xl border-r border-slate-100 shadow-2xl shadow-slate-200/50"
+        className="
+          fixed left-0 top-0 z-[70]
+          flex h-screen flex-col
+          border-r border-slate-100
+          bg-white
+          shadow-2xl shadow-slate-200/50
+          md:sticky
+          transition-[width,transform] duration-200 ease-in-out
+          will-change-[width,transform]
+        "
       >
-        {/* Brand Section with Close Button on Mobile */}
-        <div className="h-20 flex items-center px-5 justify-between overflow-hidden border-b border-slate-100/80">
-          <div className="flex items-center gap-3 cursor-pointer min-w-max">
-            <div className="relative flex items-center justify-center w-12 h-12">
-              <motion.img
+        {/* Brand Section */}
+        <div className="flex h-20 shrink-0 items-center justify-between overflow-hidden border-b border-slate-100/80 px-5">
+          <div className="flex min-w-max items-center gap-3">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
+              <img
                 src="/Cloudedatalogo.svg"
                 alt="Cloude Data Logo"
+                width="40"
+                height="40"
+                loading="eager"
+                decoding="async"
                 className="
-      w-10 h-10
-      object-contain
-      drop-shadow-xl
-      group-hover:scale-110
-      transition-transform duration-300
-    "
-                animate={{ y: [0, -2, 0] }}
-                transition={{
-                  repeat: Infinity,
-                  duration: 3,
-                  ease: "easeInOut",
-                }}
+                  h-10 w-10 object-contain drop-shadow-sm
+                  transition-transform duration-200
+                  hover:scale-105
+                "
               />
             </div>
-            <AnimatePresence>
-              {isExpanded && (
-                <motion.div
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -10 }}
-                  className="flex flex-col"
-                >
-                  <span className="font-black text-[#17a0fe] text-lg tracking-tight">
-                    Cloude<span className="text-[#17a0fe]">Data</span>
-                  </span>
-                </motion.div>
-              )}
-            </AnimatePresence>
+
+            {isExpanded && (
+              <div className="flex flex-col">
+                <span className="whitespace-nowrap text-lg font-black tracking-tight text-[#17a0fe]">
+                  Cloude<span className="text-[#17a0fe]">Data</span>
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* Close Button (X) - only visible on mobile when sidebar open */}
+          {/* Mobile Close Button */}
           {mobileOpen && (
             <button
+              type="button"
               onClick={onMobileClose}
-              className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition-all md:hidden"
+              className="
+                rounded-lg p-2 text-slate-500
+                transition-colors
+                hover:bg-slate-100 hover:text-slate-800
+                md:hidden
+              "
               aria-label="Close sidebar"
             >
               <X size={20} />
@@ -219,44 +296,58 @@ export default function Sidebar({
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 px-3 py-6 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-slate-200">
+        <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-6 scrollbar-thin scrollbar-thumb-slate-200">
           {navItems.map((item) => {
             const Icon = item.icon;
             const hasChildren = !!item.children;
             const isMenuOpen = openMenu === item.label;
-            const isActive =
-              location.pathname.startsWith(item.to) && !hasChildren;
 
             return (
               <div key={item.label} className="relative">
+                {/* Parent Menu */}
                 {hasChildren ? (
                   <button
+                    type="button"
                     onClick={() => setOpenMenu(isMenuOpen ? null : item.label)}
-                    className={`w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200 ${
-                      isMenuOpen
-                        ? "bg-indigo-50 text-indigo-700"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                    }`}
+                    aria-expanded={isMenuOpen}
+                    className={`
+                      flex w-full items-center gap-3
+                      rounded-xl px-3 py-2.5
+                      text-sm font-semibold
+                      transition-colors duration-150
+                      ${
+                        isMenuOpen
+                          ? "bg-indigo-50 text-indigo-700"
+                          : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                      }
+                    `}
                   >
                     <Icon size={20} className="shrink-0" />
+
                     {isExpanded && (
                       <>
                         <span className="flex-1 text-left">{item.label}</span>
+
                         <ChevronRight
                           size={14}
-                          className={`transition-transform duration-300 ${isMenuOpen ? "rotate-90 text-indigo-500" : "text-slate-400"}`}
+                          className={`
+                            text-slate-400 transition-transform duration-200
+                            ${isMenuOpen ? "rotate-90 text-indigo-500" : ""}
+                          `}
                         />
                       </>
                     )}
                   </button>
                 ) : (
+                  /* Single Navigation Link */
                   <NavLink
                     to={item.to}
-                    onClick={() => {
-                      if (mobileOpen && !isDesktop) onMobileClose();
-                    }}
+                    onClick={handleNavigation}
                     className={({ isActive }) => `
-                      relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-all duration-200
+                      relative flex items-center gap-3
+                      rounded-xl px-3 py-2.5
+                      text-sm font-semibold
+                      transition-colors duration-150
                       ${
                         isActive
                           ? "bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-md shadow-indigo-200"
@@ -264,78 +355,86 @@ export default function Sidebar({
                       }
                     `}
                   >
-                    <Icon size={20} className="shrink-0" />
-                    {isExpanded && <span>{item.label}</span>}
-                    {isActive && isExpanded && (
-                      <motion.div
-                        layoutId="activeHighlight"
-                        className="absolute right-3 w-1.5 h-1.5 bg-white rounded-full shadow-sm"
-                      />
+                    {({ isActive }) => (
+                      <>
+                        <Icon size={20} className="shrink-0" />
+
+                        {isExpanded && <span>{item.label}</span>}
+
+                        {isActive && isExpanded && (
+                          <span
+                            aria-hidden="true"
+                            className="absolute right-3 h-1.5 w-1.5 rounded-full bg-white shadow-sm"
+                          />
+                        )}
+                      </>
                     )}
                   </NavLink>
                 )}
 
-                <AnimatePresence>
-                  {hasChildren && isMenuOpen && isExpanded && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      className="ml-11 mt-1 space-y-1 border-l border-slate-100 pl-2"
-                    >
-                      {item.children.map((child) => (
-                        <NavLink
-                          key={child.to}
-                          to={child.to}
-                          onClick={() => {
-                            if (mobileOpen && !isDesktop) onMobileClose();
-                          }}
-                          className={({ isActive }) => `
-                            block py-2 px-3 text-[12px] font-medium rounded-lg transition-all duration-150
-                            ${
-                              isActive
-                                ? "text-indigo-700 bg-indigo-50/70"
-                                : "text-slate-500 hover:text-slate-700 hover:bg-slate-50 hover:pl-4"
-                            }
-                          `}
-                        >
-                          {child.label}
-                        </NavLink>
-                      ))}
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {/* Child Navigation */}
+                {hasChildren && isMenuOpen && isExpanded && (
+                  <div className="ml-11 mt-1 space-y-1 border-l border-slate-100 pl-2">
+                    {item.children.map((child) => (
+                      <NavLink
+                        key={child.to}
+                        to={child.to}
+                        onClick={handleNavigation}
+                        className={({ isActive }) => `
+                          block rounded-lg px-3 py-2
+                          text-[12px] font-medium
+                          transition-colors duration-150
+                          ${
+                            isActive
+                              ? "bg-indigo-50/70 text-indigo-700"
+                              : "text-slate-500 hover:bg-slate-50 hover:text-slate-700"
+                          }
+                        `}
+                      >
+                        {child.label}
+                      </NavLink>
+                    ))}
+                  </div>
+                )}
               </div>
             );
           })}
         </nav>
 
         {/* Logout Button */}
-        <div className="p-3 mt-auto border-t border-slate-100/80">
+        <div className="mt-auto shrink-0 border-t border-slate-100/80 p-3">
           <button
-            onClick={() => logout.mutate()}
+            type="button"
+            onClick={handleLogout}
             disabled={logout.isPending}
-            className={`w-full flex items-center cursor-pointer gap-3 rounded-xl transition-all duration-300 group
-              ${!isExpanded ? "p-2 justify-center" : "px-4 py-3"}
-              bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 shadow-lg
+            className={`
+              group flex w-full cursor-pointer items-center gap-3
+              rounded-xl
+              bg-gradient-to-r from-red-600 to-red-700
+              shadow-lg transition-colors duration-200
+              hover:from-red-700 hover:to-red-800
+              disabled:cursor-not-allowed disabled:opacity-50
+              ${!isExpanded ? "justify-center p-2" : "px-4 py-3"}
             `}
           >
-            <div className="shrink-0 w-7 h-7 rounded-lg bg-white/10 group-hover:bg-white/20 flex items-center justify-center">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 transition-colors group-hover:bg-white/20">
               <LogOut size={14} className="text-white/90" />
             </div>
+
             {isExpanded && (
               <div className="flex flex-col items-start text-left">
                 <span className="text-xs font-semibold text-white/90">
                   {logout.isPending ? "Logging out..." : "Logout"}
                 </span>
-                <span className="text-[9px] text-slate-300 group-hover:text-red-200 transition-colors">
+
+                <span className="text-[9px] text-slate-300 transition-colors group-hover:text-red-200">
                   End your session
                 </span>
               </div>
             )}
           </button>
         </div>
-      </motion.aside>
+      </aside>
     </>
   );
 }

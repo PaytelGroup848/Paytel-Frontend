@@ -1,10 +1,7 @@
-import { motion } from "framer-motion";
-import Navbar from "./Navbar";
+import Navbar from "./LandingPageNavbar";
 import Footer from "./Footer";
 import {
-  Cloud,
   ShieldCheck,
-  Globe,
   TrendingUp,
   Headphones,
   CheckCircle,
@@ -29,6 +26,39 @@ import {
 } from "lucide-react";
 import { Helmet } from "react-helmet-async";
 
+
+const GlobalStyles = () => (
+  <style>{`
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideLeft {
+      from { opacity: 0; transform: translateX(-30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideRight {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .animate-fade-up {
+      animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      opacity: 0;
+    }
+    .animate-slide-left {
+      animation: slideLeft 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      opacity: 0;
+    }
+    .animate-slide-right {
+      animation: slideRight 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      opacity: 0;
+    }
+    .delay-100 { animation-delay: 0.1s; }
+    .delay-200 { animation-delay: 0.2s; }
+    .delay-300 { animation-delay: 0.3s; }
+  `}</style>
+);
+
 const services = [
   {
     icon: Server,
@@ -48,7 +78,8 @@ const services = [
     icon: Cpu,
     title: "Co‑Location Services",
     desc: "Enterprise‑grade data center hosting for full control and security over your physical servers.",
-    image: "https://stl.tech/blog/data-centre-colocation-services/",
+    image:
+      "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=600&h=400&fit=crop&auto=format&q=80",
   },
   {
     icon: TrendingUp,
@@ -128,7 +159,7 @@ const teamMembers = [
   {
     name: " Mr. Arjun Vashisht",
     role: "CEO & Founder",
-    image: "/ArjunVashist.png",
+    image: "/ArjunVashist.webp",
   },
   {
     name: "Mr. Umesh yadav ",
@@ -153,59 +184,42 @@ export default function AboutPage() {
         />
         <link rel="canonical" href="https://cloudedata.com/about-us" />
       </Helmet>
+
       <main className="relative overflow-hidden bg-slate-50 font-sans">
+        <GlobalStyles />
         <Navbar />
-        {/* ========== HERO – DARK & PROFESSIONAL ========== */}
+
+        {/* HERO */}
         <section className="relative flex items-center min-h-[85vh] pt-20 pb-20 md:pt-28 md:pb-28 bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900">
-          {/* Background image overlay */}
           <div className="absolute inset-0 overflow-hidden opacity-20">
             <img
               src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=1920&h=1080&fit=crop&auto=format&q=80"
               alt="Tech background"
               className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
             />
           </div>
-          {/* Animated glows */}
           <div className="absolute top-0 -left-20 w-96 h-96 bg-indigo-500/20 rounded-full blur-3xl" />
           <div className="absolute bottom-0 -right-20 w-96 h-96 bg-teal-500/20 rounded-full blur-3xl" />
 
           <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <motion.h1
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.2 }}
-              className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight"
-            >
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white leading-tight tracking-tight animate-fade-up">
               Find your online success with{" "}
               <span className="bg-gradient-to-r from-teal-400 to-indigo-300 bg-clip-text text-transparent">
                 Cloudedata
               </span>
-            </motion.h1>
-            <motion.p
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.4 }}
-              className="mt-6 max-w-3xl mx-auto text-lg text-slate-300 leading-relaxed"
-            >
+            </h1>
+            <p className="mt-6 max-w-3xl mx-auto text-lg text-slate-300 leading-relaxed animate-fade-up delay-100">
               Cloudedata is on a mission to make cloud technology simple,
-              secure, and accessible for businesses of all sizes. From
-              high‑performance cloud hosting and VPS solutions to accounting
-              software on cloud and enterprise‑grade security powered by
-              Acronis, we help you run, scale, and manage your business online –
-              faster, smarter, and with complete confidence.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 30 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.6 }}
-              className="mt-10 flex flex-wrap justify-center gap-4"
-            >
+              secure, and accessible for businesses of all sizes...
+            </p>
+            <div className="mt-10 flex flex-wrap justify-center gap-4 animate-fade-up delay-200">
               <a
                 href="/login"
                 className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-500 to-indigo-500 text-white px-8 py-3.5 font-semibold shadow-lg shadow-indigo-500/30 hover:shadow-xl transition-all"
               >
-                Get Started
-                <ChevronRight size={18} />
+                Get Started <ChevronRight size={18} />
               </a>
               <a
                 href="/contact"
@@ -213,19 +227,15 @@ export default function AboutPage() {
               >
                 Contact Sales
               </a>
-            </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* ========== TRUSTED PROVIDER ========== */}
+        {/* TRUSTED PROVIDER */}
         <section className="py-16 md:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid md:grid-cols-2 gap-12 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-              >
+              <div className="animate-slide-left">
                 <span className="inline-flex items-center rounded-full bg-indigo-50 border border-indigo-100 px-4 py-1 text-xs font-bold tracking-wide text-indigo-700 uppercase mb-4">
                   A Trusted Cloud Hosting Provider
                 </span>
@@ -233,17 +243,7 @@ export default function AboutPage() {
                   Simplifying cloud for modern businesses
                 </h2>
                 <p className="mt-4 text-slate-600 leading-relaxed">
-                  Founded with a vision to simplify cloud services, Cloudedata
-                  has grown into a reliable partner for clients across India and
-                  beyond. Thousands of users – from startups to large
-                  enterprises – trust us for secure, scalable cloud hosting and
-                  smooth performance.
-                </p>
-                <p className="mt-4 text-slate-600 leading-relaxed">
-                  With headquarters in Okhla Phase 3, New Delhi, we serve a
-                  diverse clientele across industries, providing everything from
-                  cloud VPS to ERP hosting, backed by Acronis‑powered security
-                  and 24/7 human support.
+                  Founded with a vision to simplify cloud services...
                 </p>
                 <ul className="mt-6 space-y-3">
                   {[
@@ -263,42 +263,25 @@ export default function AboutPage() {
                     </li>
                   ))}
                 </ul>
-                <div className="mt-6 flex gap-4">
-                  <div className="flex items-center gap-2">
-                    <Award size={20} className="text-indigo-500" />
-                    <span className="text-sm font-medium text-slate-600">
-                      ISO Certified
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <ShieldCheck size={20} className="text-teal-500" />
-                    <span className="text-sm font-medium text-slate-600">
-                      GDPR Compliant
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                className="relative rounded-2xl overflow-hidden shadow-2xl"
-              >
+              </div>
+              <div className="relative rounded-2xl overflow-hidden shadow-2xl animate-slide-right">
                 <img
                   src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&h=600&fit=crop&auto=format&q=80"
                   alt="Cloud data center"
                   className="w-full h-auto object-cover aspect-[4/3]"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-indigo-900/40 to-transparent" />
                 <div className="absolute bottom-4 left-4 bg-white/90 backdrop-blur-sm rounded-lg px-4 py-2 text-sm font-semibold text-slate-800">
                   State-of-the-art data centers
                 </div>
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ========== MISSION & VALUES ========== */}
+        {/* MISSION & VALUES */}
         <section className="py-16 md:py-20 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid md:grid-cols-3 gap-8">
@@ -306,26 +289,22 @@ export default function AboutPage() {
                 {
                   icon: Eye,
                   title: "Our Vision",
-                  desc: "To become the most trusted cloud solutions partner in India, empowering businesses to achieve their full digital potential.",
+                  desc: "To become the most trusted cloud solutions partner in India...",
                 },
                 {
                   icon: Target,
                   title: "Our Mission",
-                  desc: "Make cloud technology simple, secure, and accessible for every business, regardless of size or industry.",
+                  desc: "Make cloud technology simple, secure, and accessible...",
                 },
                 {
                   icon: Gem,
                   title: "Our Values",
-                  desc: "Innovation, reliability, customer‑first approach, and continuous improvement guide everything we do.",
+                  desc: "Innovation, reliability, customer‑first approach...",
                 },
               ].map((item, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="flex flex-col items-center text-center p-8 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-lg transition-all"
+                  className={`flex flex-col items-center text-center p-8 rounded-2xl bg-white border border-slate-200 shadow-sm hover:shadow-lg transition-all animate-fade-up delay-${idx * 100}`}
                 >
                   <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-teal-500 flex items-center justify-center shadow-lg mb-5">
                     <item.icon size={28} className="text-white" />
@@ -336,44 +315,36 @@ export default function AboutPage() {
                   <p className="mt-3 text-slate-600 text-sm leading-relaxed">
                     {item.desc}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ========== WHAT WE OFFER (with images) ========== */}
+        {/* WHAT WE OFFER (Images Lazy Loaded) */}
         <section className="py-16 md:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-14"
-            >
+            <div className="text-center mb-14 animate-fade-up">
               <span className="inline-flex items-center rounded-full bg-teal-100 border border-teal-200 px-4 py-1 text-sm font-semibold text-teal-700 uppercase">
                 What We Offer
               </span>
               <h2 className="mt-4 text-3xl md:text-4xl font-bold text-slate-900">
                 Comprehensive cloud solutions
               </h2>
-            </motion.div>
+            </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {services.map((service, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  whileHover={{ y: -8 }}
-                  className="group relative rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300"
+                  className={`group relative rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 animate-fade-up delay-${idx * 100}`}
                 >
                   <div className="h-48 overflow-hidden">
                     <img
                       src={service.image}
                       alt={service.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <div className="p-6">
@@ -387,37 +358,28 @@ export default function AboutPage() {
                       {service.desc}
                     </p>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ========== WHY CHOOSE CLOUDEDATA ========== */}
+        {/* WHY CHOOSE CLOUDEDATA */}
         <section className="py-16 md:py-24 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-14"
-            >
+            <div className="text-center mb-14 animate-fade-up">
               <span className="inline-flex items-center rounded-full bg-indigo-100 border border-indigo-200 px-4 py-1 text-sm font-semibold text-indigo-700 uppercase">
                 Why Choose Cloudedata?
               </span>
               <h2 className="mt-4 text-3xl md:text-4xl font-bold text-slate-900">
                 Built for your success
               </h2>
-            </motion.div>
+            </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {benefits.map((benefit, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="flex gap-4 items-start rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-all"
+                  className={`flex gap-4 items-start rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-all animate-fade-up delay-${idx * 100}`}
                 >
                   <div className="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center shrink-0">
                     <BadgeCheck size={22} className="text-teal-600" />
@@ -425,54 +387,32 @@ export default function AboutPage() {
                   <p className="text-slate-700 text-sm font-medium">
                     {benefit}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.3 }}
-              className="mt-10 rounded-2xl overflow-hidden shadow-lg"
-            >
+            <div className="mt-10 rounded-2xl overflow-hidden shadow-lg animate-fade-up delay-300">
               <img
                 src="https://images.unsplash.com/photo-1558618666-fcd25c85f82e?w=1200&h=400&fit=crop&auto=format&q=80"
                 alt="Secure cloud infrastructure"
                 className="w-full h-56 object-cover"
+                loading="lazy"
+                decoding="async"
               />
-            </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* ========== OUR STRENGTHS (stats) ========== */}
+        {/* STRENGTHS */}
         <section className="py-16 md:py-24 bg-gradient-to-r from-indigo-600 to-teal-600 text-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-3xl md:text-4xl font-bold"
-            >
+            <h2 className="text-3xl md:text-4xl font-bold animate-fade-up">
               Trusted by Thousands of Businesses
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="mt-4 max-w-2xl mx-auto text-indigo-100 text-lg"
-            >
+            </h2>
+            <p className="mt-4 max-w-2xl mx-auto text-indigo-100 text-lg animate-fade-up delay-100">
               Don’t just take our word for it – thousands of businesses rely on
-              Cloudedata for secure, high‑performance cloud hosting and VPS
-              solutions.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-              className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6"
-            >
+              Cloudedata...
+            </p>
+            <div className="mt-12 grid sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fade-up delay-200">
               {[
                 { value: "99.99%", label: "Uptime Guarantee" },
                 { value: "12,000+", label: "Active Users" },
@@ -489,40 +429,26 @@ export default function AboutPage() {
                   </div>
                 </div>
               ))}
-            </motion.div>
+            </div>
           </div>
         </section>
 
-        {/* ========== TECHNOLOGY ========== */}
+        {/* TECHNOLOGY */}
         <section className="py-16 md:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-14"
-            >
+            <div className="text-center mb-14 animate-fade-up">
               <span className="inline-flex items-center rounded-full bg-teal-100 border border-teal-200 px-4 py-1 text-sm font-semibold text-teal-700 uppercase">
                 Technology
               </span>
               <h2 className="mt-4 text-3xl md:text-4xl font-bold text-slate-900">
                 Innovation that moves your business forward
               </h2>
-              <p className="mt-4 max-w-2xl mx-auto text-slate-600">
-                Cloudedata combines modern cloud infrastructure, automation
-                tools, and secure platforms to provide scalable, reliable, and
-                cost‑effective solutions.
-              </p>
-            </motion.div>
+            </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
               {technologyPoints.map((point, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="flex flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-8 shadow-sm hover:shadow-lg transition-all"
+                  className={`flex flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-8 shadow-sm hover:shadow-lg transition-all animate-fade-up delay-${idx * 100}`}
                 >
                   <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-indigo-500 to-teal-500 flex items-center justify-center shadow-md">
                     <point.icon size={32} className="text-white" />
@@ -531,48 +457,36 @@ export default function AboutPage() {
                     {point.title}
                   </h3>
                   <p className="mt-2 text-slate-600 text-sm">{point.desc}</p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ========== PEOPLE / TEAM ========== */}
+        {/* PEOPLE / TEAM */}
         <section className="py-16 md:py-24 bg-slate-50">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-14"
-            >
+            <div className="text-center mb-14 animate-fade-up">
               <span className="inline-flex items-center rounded-full bg-indigo-100 border border-indigo-200 px-4 py-1 text-sm font-semibold text-indigo-700 uppercase">
                 People
               </span>
               <h2 className="mt-4 text-3xl md:text-4xl font-bold text-slate-900">
                 Meet the team behind Cloudedata
               </h2>
-              <p className="mt-4 max-w-2xl mx-auto text-slate-600">
-                Our success is built on the skilled professionals who design,
-                manage, and support your cloud services every day.
-              </p>
-            </motion.div>
-            {/* Team members */}
+            </div>
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-8">
               {teamMembers.map((member, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="flex flex-col items-center text-center"
+                  className={`flex flex-col items-center text-center animate-fade-up delay-${idx * 100}`}
                 >
                   <div className="w-32 h-32 rounded-full overflow-hidden shadow-xl border-4 border-white ring-2 ring-slate-200">
                     <img
                       src={member.image}
                       alt={member.name}
                       className="w-full h-full object-cover"
+                      loading="lazy"
+                      decoding="async"
                     />
                   </div>
                   <h3 className="mt-5 text-lg font-bold text-slate-900">
@@ -581,19 +495,14 @@ export default function AboutPage() {
                   <p className="text-teal-600 text-sm font-medium">
                     {member.role}
                   </p>
-                </motion.div>
+                </div>
               ))}
             </div>
-            {/* People qualities */}
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-14">
               {peoplePoints.map((point, idx) => (
-                <motion.div
+                <div
                   key={idx}
-                  initial={{ opacity: 0, y: 30 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: idx * 0.1 }}
-                  className="flex flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-all"
+                  className={`flex flex-col items-center text-center rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition-all animate-fade-up delay-${idx * 100}`}
                 >
                   <div className="w-14 h-14 rounded-full bg-teal-100 flex items-center justify-center">
                     <point.icon size={28} className="text-teal-600" />
@@ -602,28 +511,22 @@ export default function AboutPage() {
                     {point.title}
                   </h3>
                   <p className="mt-2 text-slate-600 text-sm">{point.desc}</p>
-                </motion.div>
+                </div>
               ))}
             </div>
           </div>
         </section>
 
-        {/* ========== OUR LOCATION ========== */}
+        {/* LOCATION */}
         <section className="py-16 md:py-24 bg-white">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="grid md:grid-cols-2 gap-12 items-center">
-              <motion.div
-                initial={{ opacity: 0, x: -30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-              >
+              <div className="animate-slide-left">
                 <h2 className="text-3xl font-bold text-slate-900">
                   Visit Our Office
                 </h2>
                 <p className="mt-4 text-slate-600">
-                  We’re based in the heart of Okhla Phase 3, New Delhi – a
-                  thriving hub for technology and innovation. Drop by for a chat
-                  or a live demo of our cloud solutions.
+                  We’re based in the heart of Okhla Phase 3, New Delhi...
                 </p>
                 <ul className="mt-6 space-y-4">
                   <li className="flex items-center gap-3 text-slate-700">
@@ -639,57 +542,39 @@ export default function AboutPage() {
                     info@cloudedata.com
                   </li>
                 </ul>
-              </motion.div>
-              <motion.div
-                initial={{ opacity: 0, x: 30 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true }}
-                className="rounded-2xl overflow-hidden shadow-xl h-72 md:h-80"
-              >
+              </div>
+              <div className="rounded-2xl overflow-hidden shadow-xl h-72 md:h-80 animate-slide-right">
                 <img
                   src="https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?w=800&h=600&fit=crop&auto=format&q=80"
                   alt="Okhla Phase 3 location"
                   className="w-full h-full object-cover"
+                  loading="lazy"
+                  decoding="async"
                 />
-              </motion.div>
+              </div>
             </div>
           </div>
         </section>
 
-        {/* ========== CTA ========== */}
+        {/* CTA */}
         <section className="py-16 md:py-24 bg-gradient-to-r from-slate-950 to-indigo-950 text-white relative overflow-hidden">
           <div className="absolute inset-0 opacity-20">
             <img
               src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=1920&h=600&fit=crop&auto=format&q=80"
               alt="Cloud technology"
               className="w-full h-full object-cover"
+              loading="lazy"
+              decoding="async"
             />
           </div>
-          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-3xl md:text-4xl font-bold"
-            >
+          <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center animate-fade-up">
+            <h2 className="text-3xl md:text-4xl font-bold">
               Ready to simplify your cloud journey?
-            </motion.h2>
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="mt-4 text-slate-300 text-lg"
-            >
+            </h2>
+            <p className="mt-4 text-slate-300 text-lg animate-fade-up delay-100">
               Talk to our experts or request a live demo today.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.2 }}
-              className="mt-8 flex flex-wrap justify-center gap-4"
-            >
+            </p>
+            <div className="mt-8 flex flex-wrap justify-center gap-4 animate-fade-up delay-200">
               <a
                 href="tel:9311472355"
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-600 px-8 py-3.5 font-semibold text-white shadow-lg shadow-teal-500/30 transition-all"
@@ -701,12 +586,12 @@ export default function AboutPage() {
                 href="/"
                 className="inline-flex items-center gap-2 rounded-xl border border-white/30 bg-white/10 backdrop-blur-sm px-8 py-3.5 font-semibold text-white hover:bg-white/20 transition-all"
               >
-                Request a Demo
-                <ChevronRight size={18} />
+                Request a Demo <ChevronRight size={18} />
               </a>
-            </motion.div>
+            </div>
           </div>
         </section>
+
         <Footer />
       </main>
     </>

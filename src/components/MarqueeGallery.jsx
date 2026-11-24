@@ -1,26 +1,26 @@
 import React from "react";
 
 const row1Images = [
-  "/web/Screenshot_26.png",
-  "/web/Screenshot_18.png",
-  "/web/Screenshot_27.png",
-  "/web/Screenshot_32.png",
-  "/web/Screenshot_20.png",
-  "/web/Screenshot_42.png",
-  "/web/Screenshot_41.png",
-  "/web/Screenshot_40.png",
-  "/web/Screenshot_39.png",
+  "/web/Screenshot_26.webp",
+  "/web/Screenshot_18.webp",
+  "/web/Screenshot_27.webp",
+  "/web/Screenshot_32.webp",
+  "/web/Screenshot_20.webp",
+  "/web/Screenshot_42.webp",
+  "/web/Screenshot_41.webp",
+  "/web/Screenshot_40.webp",
+  "/web/Screenshot_39.webp",
 ];
 
 const row2Images = [
-  "/web/Screenshot_38.png",
-  "/web/Screenshot_37.png",
-  "/web/Screenshot_36.png",
-  "/web/Screenshot_35.png",
-  "/web/Screenshot_34.png",
-  "/web/Screenshot_33.png",
-  "/web/Screenshot_32.png",
-  "/web/Screenshot_31.png",
+  "/web/Screenshot_38.webp",
+  "/web/Screenshot_37.webp",
+  "/web/Screenshot_36.webp",
+  "/web/Screenshot_35.webp",
+  "/web/Screenshot_34.webp",
+  "/web/Screenshot_33.webp",
+  "/web/Screenshot_32.webp",
+  "/web/Screenshot_31.webp",
 ];
 
 // Repeating images to ensure a smooth infinite loop

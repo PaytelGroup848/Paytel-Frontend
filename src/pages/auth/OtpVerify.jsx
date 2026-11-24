@@ -1,32 +1,41 @@
 import { useState, useRef, useEffect } from "react";
 import { useLocation, useNavigate, Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { Mail, ArrowLeft, RefreshCw } from "lucide-react";
 import toast from "react-hot-toast";
+
 import { useVerifyOtp, useResendOtp } from "../../hooks/useAuth";
 import { useAuthStore } from "../../store/authStore";
-
 import { usePendingOrderRestore } from "../../hooks/usePendingOrderRestore";
+
+const OTP_LENGTH = 4;
+const RESEND_TIME = 60;
 
 export default function OtpVerify() {
   const location = useLocation();
   const navigate = useNavigate();
+
   const { userId, email, from } = location.state || {};
+
   const setAuth = useAuthStore((s) => s.setAuth);
+
   const { restoreAndRedirect, getPendingOrder } = usePendingOrderRestore();
 
   const [otp, setOtp] = useState(["", "", "", ""]);
   const [shake, setShake] = useState(false);
-  const [countdown, setCountdown] = useState(60);
+  const [countdown, setCountdown] = useState(RESEND_TIME);
   const [canResend, setCanResend] = useState(false);
-  const inputRefs = [useRef(), useRef(), useRef(), useRef()];
+
+  const inputRefs = useRef([]);
+  const shakeTimeoutRef = useRef(null);
 
   const verifyOtp = useVerifyOtp();
   const resendOtp = useResendOtp();
 
-  // Redirect if no userId
+  // Redirect when userId is missing
   useEffect(() => {
-    if (!userId) navigate("/register");
+    if (!userId) {
+      navigate("/register", { replace: true });
+    }
   }, [userId, navigate]);
 
   // Countdown timer
@@ -35,43 +44,120 @@ export default function OtpVerify() {
       setCanResend(true);
       return;
     }
-    const t = setTimeout(() => setCountdown((c) => c - 1), 1000);
-    return () => clearTimeout(t);
+
+    const timer = setTimeout(() => {
+      setCountdown((prev) => prev - 1);
+    }, 1000);
+
+    return () => clearTimeout(timer);
   }, [countdown]);
 
+  // Cleanup timeout
+  useEffect(() => {
+    return () => {
+      if (shakeTimeoutRef.current) {
+        clearTimeout(shakeTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const resetOtp = () => {
+    setOtp(["", "", "", ""]);
+    inputRefs.current[0]?.focus();
+  };
+
   const handleChange = (index, value) => {
-    if (!/^\d*$/.test(value)) return;
-    const newOtp = [...otp];
-    newOtp[index] = value.slice(-1);
-    setOtp(newOtp);
-    if (value && index < 3) inputRefs[index + 1].current?.focus();
+    const digits = value.replace(/\D/g, "");
+
+    if (!digits) {
+      setOtp((prev) => {
+        const updated = [...prev];
+        updated[index] = "";
+        return updated;
+      });
+      return;
+    }
+
+    const digit = digits.slice(-1);
+
+    setOtp((prev) => {
+      const updated = [...prev];
+      updated[index] = digit;
+      return updated;
+    });
+
+    if (index < OTP_LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
   };
 
   const handleKeyDown = (index, e) => {
     if (e.key === "Backspace" && !otp[index] && index > 0) {
-      inputRefs[index - 1].current?.focus();
+      inputRefs.current[index - 1]?.focus();
+    }
+
+    if (e.key === "ArrowLeft" && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+
+    if (e.key === "ArrowRight" && index < OTP_LENGTH - 1) {
+      inputRefs.current[index + 1]?.focus();
+    }
+
+    if (e.key === "Enter") {
+      handleVerify();
     }
   };
 
   const handlePaste = (e) => {
+    e.preventDefault();
+
     const pasted = e.clipboardData
       .getData("text")
       .replace(/\D/g, "")
-      .slice(0, 4);
-    if (pasted.length === 4) {
-      setOtp(pasted.split(""));
-      inputRefs[3].current?.focus();
+      .slice(0, OTP_LENGTH);
+
+    if (!pasted) return;
+
+    const updated = Array.from(
+      { length: OTP_LENGTH },
+      (_, index) => pasted[index] || "",
+    );
+
+    setOtp(updated);
+
+    const focusIndex = Math.min(pasted.length, OTP_LENGTH - 1);
+
+    inputRefs.current[focusIndex]?.focus();
+  };
+
+  const triggerShake = () => {
+    setShake(true);
+
+    if (shakeTimeoutRef.current) {
+      clearTimeout(shakeTimeoutRef.current);
     }
+
+    shakeTimeoutRef.current = setTimeout(() => {
+      setShake(false);
+    }, 450);
   };
 
   const handleVerify = async () => {
     const otpString = otp.join("");
-    if (otpString.length !== 4) {
+
+    if (otpString.length !== OTP_LENGTH) {
       toast.error("Please enter all 4 digits");
       return;
     }
+
+    if (verifyOtp.isPending) return;
+
     try {
-      const data = await verifyOtp.mutateAsync({ userId, otp: otpString });
+      const data = await verifyOtp.mutateAsync({
+        userId,
+        otp: otpString,
+      });
 
       setAuth({
         accessToken: data.accessToken,
@@ -82,141 +168,147 @@ export default function OtpVerify() {
       toast.success("Email verified! Welcome to CloudeData");
 
       const pending = getPendingOrder();
+
       if (pending?.returnPath) {
         navigate(pending.returnPath, { replace: true });
-      } else {
-        const restored = restoreAndRedirect();
-        if (!restored) {
-          navigate(from || "/home");
-        }
+        return;
+      }
+
+      const restored = restoreAndRedirect();
+
+      if (!restored) {
+        navigate(from || "/home", { replace: true });
       }
     } catch (err) {
-      setShake(true);
-      setOtp(["", "", "", ""]);
-      inputRefs[0].current?.focus();
-      setTimeout(() => setShake(false), 600);
+      triggerShake();
+      resetOtp();
     }
   };
 
   const handleResend = async () => {
-    await resendOtp.mutateAsync({ userId });
-    setCountdown(60);
-    setCanResend(false);
-    setOtp(["", "", "", ""]);
-    inputRefs[0].current?.focus();
+    if (resendOtp.isPending || !canResend) return;
+
+    try {
+      await resendOtp.mutateAsync({ userId });
+
+      setCountdown(RESEND_TIME);
+      setCanResend(false);
+
+      resetOtp();
+
+      toast.success("OTP sent successfully");
+    } catch (error) {
+      toast.error(error?.response?.data?.message || "Failed to resend OTP");
+    }
   };
 
+  const otpString = otp.join("");
+  const isOtpComplete = otpString.length === OTP_LENGTH;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        className="w-full max-w-4xl"
+    <div className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-sm px-6 py-8 sm:px-10 sm:py-10">
+      {/* Icon */}
+      <div className="w-14 h-14 bg-indigo-50 rounded-full flex items-center justify-center mx-auto mb-5">
+        <Mail className="w-7 h-7 text-indigo-600" />
+      </div>
+
+      {/* Heading */}
+      <div className="text-center mb-8">
+        <h1 className="text-2xl font-bold text-slate-900">Verify your email</h1>
+        <p className="mt-1 text-sm text-slate-500">We sent a 4-digit code to</p>
+        <p className="text-sm font-semibold text-slate-800 truncate">{email}</p>
+      </div>
+
+      {/* OTP Inputs */}
+      <div
+        className={`flex justify-center gap-3 mb-8 ${shake ? "otp-shake" : ""}`}
+        onPaste={handlePaste}
       >
-        <div className="bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col lg:flex-row">
-          {/* Right: OTP Form */}
-          <div className="flex-1 flex flex-col justify-center px-6 py-10 sm:px-10">
-            <div className="w-full max-w-sm mx-auto">
-              {/* Icon */}
-              <div className="w-16 h-16 bg-sky-50 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-sm border border-sky-100">
-                <Mail className="w-8 h-8 text-sky-500" />
-              </div>
+        {otp.map((digit, index) => (
+          <input
+            key={index}
+            ref={(el) => {
+              inputRefs.current[index] = el;
+            }}
+            type="text"
+            inputMode="numeric"
+            autoComplete={index === 0 ? "one-time-code" : "off"}
+            pattern="[0-9]*"
+            maxLength={1}
+            value={digit}
+            aria-label={`OTP digit ${index + 1}`}
+            onChange={(e) => handleChange(index, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(index, e)}
+            className={`w-14 h-14 text-2xl font-bold text-center rounded-xl border outline-none transition-colors
+              ${
+                digit
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-700"
+                  : "border-slate-300 text-slate-800"
+              }
+              focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100`}
+          />
+        ))}
+      </div>
 
-              {/* Heading */}
-              <h2 className="text-2xl font-bold text-slate-900 text-center mb-2">
-                Verify your email
-              </h2>
-              <p className="text-slate-500 text-sm text-center mb-1">
-                We sent a 4-digit code to
-              </p>
-              <p className="text-sky-500 font-bold text-sm text-center mb-8 truncate">
-                {email}
-              </p>
+      {/* Verify Button */}
+      <button
+        type="button"
+        onClick={handleVerify}
+        disabled={verifyOtp.isPending || !isOtpComplete}
+        className="w-full py-3 rounded-xl font-semibold text-sm bg-indigo-600 hover:bg-indigo-700 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mb-4"
+      >
+        {verifyOtp.isPending ? (
+          <>
+            <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+            Verifying...
+          </>
+        ) : (
+          "Verify Email"
+        )}
+      </button>
 
-              {/* OTP Boxes */}
-              <motion.div
-                animate={shake ? { x: [-8, 8, -8, 8, -4, 4, 0] } : {}}
-                transition={{ duration: 0.4 }}
-                className="flex justify-center gap-3 mb-8"
-                onPaste={handlePaste}
-              >
-                {otp.map((digit, i) => (
-                  <input
-                    key={i}
-                    ref={inputRefs[i]}
-                    type="text"
-                    inputMode="numeric"
-                    maxLength={1}
-                    value={digit}
-                    onChange={(e) => handleChange(i, e.target.value)}
-                    onKeyDown={(e) => handleKeyDown(i, e)}
-                    className={`w-14 h-14 text-2xl font-bold text-center rounded-xl border-2 outline-none transition-all duration-200 
-                      ${
-                        digit
-                          ? "border-sky-500 bg-sky-50 text-sky-700"
-                          : "border-slate-200 hover:border-sky-300 text-slate-800"
-                      } 
-                      focus:border-sky-500 focus:bg-sky-50 focus:ring-2 focus:ring-sky-100`}
-                  />
-                ))}
-              </motion.div>
+      {/* Resend OTP */}
+      <div className="text-center mb-4">
+        {canResend ? (
+          <button
+            type="button"
+            onClick={handleResend}
+            disabled={resendOtp.isPending}
+            className="text-indigo-600 hover:text-indigo-700 text-sm font-semibold flex items-center gap-1.5 mx-auto transition disabled:opacity-50"
+          >
+            <RefreshCw
+              size={14}
+              className={resendOtp.isPending ? "animate-spin" : ""}
+            />
+            {resendOtp.isPending ? "Sending..." : "Resend OTP"}
+          </button>
+        ) : (
+          <p className="text-slate-400 text-sm">
+            Resend OTP in{" "}
+            <span className="text-slate-700 font-semibold tabular-nums">
+              0:{countdown.toString().padStart(2, "0")}
+            </span>
+          </p>
+        )}
+      </div>
 
-              {/* Verify Button */}
-              <motion.button
-                onClick={handleVerify}
-                disabled={verifyOtp.isPending || otp.join("").length !== 4}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                className="w-full py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-sky-600 hover:from-sky-600 hover:to-sky-700 text-white shadow-lg shadow-sky-200 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 mb-4"
-              >
-                {verifyOtp.isPending ? (
-                  <span className="flex items-center gap-2">
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Verifying...
-                  </span>
-                ) : (
-                  "Verify Email →"
-                )}
-              </motion.button>
+      {/* Back Link */}
+      <Link
+        to="/register"
+        className="text-slate-500 hover:text-slate-700 text-sm flex items-center gap-1 justify-center transition"
+      >
+        <ArrowLeft size={14} />
+        Back to Register
+      </Link>
 
-              {/* Resend */}
-              <div className="text-center mb-4">
-                {canResend ? (
-                  <button
-                    onClick={handleResend}
-                    disabled={resendOtp.isPending}
-                    className="text-sky-500 hover:text-sky-600 text-sm font-semibold flex items-center gap-1.5 mx-auto transition"
-                  >
-                    <RefreshCw
-                      size={14}
-                      className={resendOtp.isPending ? "animate-spin" : ""}
-                    />
-                    {resendOtp.isPending ? "Sending..." : "Resend OTP"}
-                  </button>
-                ) : (
-                  <p className="text-slate-400 text-sm">
-                    Resend OTP in{" "}
-                    <span className="text-sky-500 font-bold">
-                      0:{countdown.toString().padStart(2, "0")}
-                    </span>
-                  </p>
-                )}
-              </div>
-
-              {/* Back link */}
-              <div className="text-center">
-                <Link
-                  to="/register"
-                  className="text-slate-400 hover:text-slate-600 text-xs flex items-center gap-1 justify-center transition"
-                >
-                  <ArrowLeft size={12} />
-                  Back to Register
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </motion.div>
+      <style>{`
+        .otp-shake { animation: otpShake 0.4s ease-in-out; }
+        @keyframes otpShake {
+          0%, 100% { transform: translateX(0); }
+          15%, 45%, 75% { transform: translateX(-7px); }
+          30%, 60%, 90% { transform: translateX(7px); }
+        }
+      `}</style>
     </div>
   );
 }

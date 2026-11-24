@@ -1,4 +1,3 @@
-import { motion } from "framer-motion";
 import {
   CheckCircle2,
   Server,
@@ -7,7 +6,6 @@ import {
   Clock,
   HardDrive,
   ArrowRight,
-  Sparkles,
 } from "lucide-react";
 
 const pricingPlans = [
@@ -49,12 +47,13 @@ const pricingPlans = [
     ],
     popular: true,
     gradient: "from-indigo-500 to-purple-600",
-    buttonStyle: "bg-white text-purple-700 border border-purple-200 hover:bg-purple-50",
+    buttonStyle:
+      "bg-white text-purple-700 border border-purple-200 hover:bg-purple-50",
   },
   {
     name: "Business",
     description: "cPanel Hosting",
-    price: 300, // Keep as per provided data
+    price: 300,
     period: "Monthly",
     features: [
       "Maximum 10 cPanel accounts",
@@ -76,88 +75,88 @@ const pricingPlans = [
 export default function PricingCards() {
   return (
     <section className="relative py-16 sm:py-24 bg-gradient-to-b from-slate-50 to-white">
+      <style>{`
+        @keyframes priceFadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .price-animate-up { animation: priceFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; opacity: 0; }
+      `}</style>
+
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
           <h2 className="text-4xl font-extrabold text-slate-900 sm:text-5xl">
             Choose Your cPanel Plan
           </h2>
           <p className="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">
-            From startups to agencies, we have a hosting plan that fits your needs.
-            All plans include free SSL, daily backups, and 24/7 support.
+            From startups to agencies, we have a hosting plan that fits your
+            needs. All plans include free SSL, daily backups, and 24/7 support.
           </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-3 items-start">
           {pricingPlans.map((plan, index) => (
-            <motion.div
+            <div
               key={plan.name}
-              initial={{ opacity: 0, y: 30 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              whileHover={{ y: -5 }}
-              className={`relative flex flex-col rounded-2xl border ${
+              className={`price-animate-up relative flex flex-col rounded-2xl border ${
                 plan.popular
                   ? "border-purple-200 shadow-xl shadow-purple-100/50 bg-white"
                   : "border-slate-200 shadow-lg shadow-slate-200/50 bg-white"
-              } p-6 sm:p-8 transition-shadow hover:shadow-2xl`}
+              } p-6 sm:p-8 transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl`}
+              style={{ animationDelay: `${index * 0.1}s` }}
             >
-              {/* Popular badge */}
               {plan.popular && (
                 <div className="absolute -top-4 left-1/2 -translate-x-1/2">
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-purple-600 to-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-md shadow-purple-200">
-                     Most Popular Plan
+                    Most Popular Plan
                   </span>
                 </div>
               )}
 
-              {/* Plan Header */}
               <div className="mb-6">
-                <h3 className="text-xl font-bold text-slate-800">{plan.name}</h3>
+                <h3 className="text-xl font-bold text-slate-800">
+                  {plan.name}
+                </h3>
                 <p className="text-sm text-slate-500">{plan.description}</p>
               </div>
 
-              {/* Price */}
               <div className="mb-6">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-5xl font-extrabold text-slate-900">₹{plan.price}</span>
+                  <span className="text-5xl font-extrabold text-slate-900">
+                    ₹{plan.price}
+                  </span>
                   <span className="text-lg text-slate-500">/{plan.period}</span>
                 </div>
               </div>
 
-              {/* Features list */}
               <ul className="flex-1 space-y-3 mb-8">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2.5 text-sm text-slate-600">
-                    <CheckCircle2 size={16} className="shrink-0 text-green-500 mt-0.5" />
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2.5 text-sm text-slate-600"
+                  >
+                    <CheckCircle2
+                      size={16}
+                      className="shrink-0 text-green-500 mt-0.5"
+                    />
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
 
-              {/* Buy Now Button */}
               <button
-                className={`mt-auto flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-extrabold shadow-md transition-all hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-offset-2 ${
-                  plan.popular
-                    ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700 shadow-purple-200 focus:ring-purple-300"
-                    : plan.buttonStyle
-                }`}
+                className={`mt-auto flex w-full items-center justify-center gap-2 rounded-xl py-3.5 text-sm font-extrabold shadow-md transition-all hover:scale-[1.02] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-offset-2 ${plan.popular ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white hover:from-purple-700 hover:to-indigo-700 shadow-purple-200 focus:ring-purple-300" : plan.buttonStyle}`}
               >
                 Buy Now <ArrowRight size={17} />
               </button>
 
-              {/* Small trust badge */}
               <div className="mt-4 flex justify-center">
                 <div className="flex items-center gap-1 text-xs text-slate-400">
                   <Shield size={13} className="text-blue-500" />
                   <span>30‑Day Money‑Back Guarantee</span>
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
 
-        {/* Bottom assurance line */}
         <div className="mt-12 flex flex-wrap justify-center gap-6 text-sm font-medium text-slate-500">
           <div className="flex items-center gap-2">
             <Server size={16} className="text-blue-600" />

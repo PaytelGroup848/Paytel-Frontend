@@ -1,33 +1,13 @@
-import { motion } from "framer-motion";
 import Banner from "./Banner";
 import Collaboration from "./Collaboration";
 import CrmBenefits from "./CrmBenefits";
 import FeaturesCRM from "./FeaturesCRM";
 import Facts from "./Facts";
-import Navbar from "../../Navbar";
+import Navbar from "../../LandingPageNavbar";
 import Footer from "../../Footer";
 import { Helmet } from "react-helmet-async";
 
 export default function EducationPage() {
-  // Fade up animation variants – no opacity changes over scroll
-  const fadeUpVariants = {
-    hidden: { opacity: 0, y: 40 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: "easeOut" },
-    },
-  };
-
-  // Stagger children for sections
-  const containerVariants = {
-    hidden: { opacity: 1 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.15, delayChildren: 0.1 },
-    },
-  };
-
   return (
     <>
       <Helmet>
@@ -43,60 +23,31 @@ export default function EducationPage() {
           href="https://cloudedata.com/education-management-system"
         />
       </Helmet>
+
+      <style>{`
+        @keyframes eduFadeUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+        .edu-animate-up { animation: eduFadeUp 0.6s ease-out forwards; opacity: 0; }
+      `}</style>
+
       <Navbar />
-      <motion.div
-        className="mt-5 overflow-x-hidden"
-        initial="hidden"
-        animate="visible"
-        variants={containerVariants}
-      >
-        {/* Banner */}
-        <motion.div variants={fadeUpVariants}>
+      <div className="mt-5 overflow-x-hidden">
+        <div className="edu-animate-up">
           <Banner />
-        </motion.div>
-
-        {/* FeaturesCRM */}
-        <motion.div
-          variants={fadeUpVariants}
-          whileInView="visible"
-          initial="hidden"
-          viewport={{ once: true, margin: "-100px" }}
-        >
+        </div>
+        <div className="edu-animate-up" style={{ animationDelay: "0.15s" }}>
           <FeaturesCRM />
-        </motion.div>
-
-        {/* Facts */}
-        <motion.div
-          variants={fadeUpVariants}
-          whileInView="visible"
-          initial="hidden"
-          viewport={{ once: true, margin: "-100px" }}
-        >
+        </div>
+        <div className="edu-animate-up" style={{ animationDelay: "0.3s" }}>
           <Facts />
-        </motion.div>
-
-        {/* CrmBenefits */}
-        <motion.div
-          variants={fadeUpVariants}
-          whileInView="visible"
-          initial="hidden"
-          viewport={{ once: true, margin: "-100px" }}
-        >
+        </div>
+        <div className="edu-animate-up" style={{ animationDelay: "0.45s" }}>
           <CrmBenefits />
-        </motion.div>
-
-        {/* Collaboration */}
-        <motion.div
-          variants={fadeUpVariants}
-          whileInView="visible"
-          initial="hidden"
-          viewport={{ once: true, margin: "-100px" }}
-        >
+        </div>
+        <div className="edu-animate-up" style={{ animationDelay: "0.6s" }}>
           <Collaboration />
-        </motion.div>
-
+        </div>
         <Footer />
-      </motion.div>
+      </div>
     </>
   );
 }

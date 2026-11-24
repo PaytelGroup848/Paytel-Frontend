@@ -1,30 +1,141 @@
 // src/pages/vps/VpsSettings.jsx
-import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Settings as SettingsIcon,
-  Globe,
-  Key,
-  Lock,
-  Server,
-  Cpu,
-  HardDrive,
-  Activity,
-  Plus,
-  Trash2,
-  Copy,
-  CheckCircle,
-  AlertCircle,
-  Save,
-  X,
-  CreditCard,
-  EyeOff,
-  Eye,
-  ArrowRight,
-} from "lucide-react";
+import { useState, memo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useVpsInstance, useChangeRootPassword } from "../../../hooks/useVps";
 import toast from "react-hot-toast";
+
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 16, className = "" }) => {
+  const paths = {
+    settings: (
+      <>
+        <circle cx="12" cy="12" r="3" />
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </>
+    ),
+    key: (
+      <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+    ),
+    lock: (
+      <>
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </>
+    ),
+    server: (
+      <>
+        <rect x="2" y="2" width="20" height="8" rx="2" ry="2" />
+        <rect x="2" y="14" width="20" height="8" rx="2" ry="2" />
+        <line x1="6" y1="6" x2="6.01" y2="6" />
+        <line x1="6" y1="18" x2="6.01" y2="18" />
+      </>
+    ),
+    cpu: (
+      <>
+        <rect x="4" y="4" width="16" height="16" rx="2" />
+        <rect x="9" y="9" width="6" height="6" />
+        <line x1="9" y1="1" x2="9" y2="4" />
+        <line x1="15" y1="1" x2="15" y2="4" />
+        <line x1="9" y1="20" x2="9" y2="23" />
+        <line x1="15" y1="20" x2="15" y2="23" />
+        <line x1="20" y1="9" x2="23" y2="9" />
+        <line x1="20" y1="14" x2="23" y2="14" />
+        <line x1="1" y1="9" x2="4" y2="9" />
+        <line x1="1" y1="14" x2="4" y2="14" />
+      </>
+    ),
+    hardDrive: (
+      <>
+        <line x1="22" y1="12" x2="2" y2="12" />
+        <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" />
+        <line x1="6" y1="16" x2="6.01" y2="16" />
+        <line x1="10" y1="16" x2="10.01" y2="16" />
+      </>
+    ),
+    activity: <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />,
+    trash: (
+      <>
+        <polyline points="3 6 5 6 21 6" />
+        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+      </>
+    ),
+    copy: (
+      <>
+        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </>
+    ),
+    checkCircle: (
+      <>
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </>
+    ),
+    alertCircle: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </>
+    ),
+    save: (
+      <>
+        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+        <polyline points="17 21 17 13 7 13 7 21" />
+        <polyline points="7 3 7 8 15 8" />
+      </>
+    ),
+    creditCard: (
+      <>
+        <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+        <line x1="1" y1="10" x2="23" y2="10" />
+      </>
+    ),
+    eyeOff: (
+      <>
+        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+        <line x1="1" y1="1" x2="23" y2="23" />
+      </>
+    ),
+    eye: (
+      <>
+        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+        <circle cx="12" cy="12" r="3" />
+      </>
+    ),
+    arrowRight: (
+      <>
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
 
 // ------------------- MOCK DATA & HELPERS -------------------
 const mockIPInfo = {
@@ -36,46 +147,26 @@ const mockIPInfo = {
   ptrRecord: "server.cloudeata.com",
 };
 
-// Simulated API calls (replace with real axios/fetch)
-const changeRootPassword = async (newPassword) => {
-  // Simulate network delay
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  // Validate password strength etc.
-  if (newPassword.length < 8)
-    throw new Error("Password must be at least 8 characters");
-  return { success: true };
-};
-
-const setPTRRecord = async (ptrValue) => {
-  await new Promise((resolve) => setTimeout(resolve, 800));
-  if (!ptrValue) throw new Error("PTR record cannot be empty");
-  return { success: true, ptr: ptrValue };
-};
-
-const deletePTRRecord = async () => {
-  await new Promise((resolve) => setTimeout(resolve, 600));
-  return { success: true };
-};
-
-const createSSHKey = async (keyName, publicKey) => {
-  await new Promise((resolve) => setTimeout(resolve, 1000));
-  if (!publicKey.startsWith("ssh-rsa") && !publicKey.startsWith("ssh-ed25519"))
-    throw new Error("Invalid SSH public key format");
-  return { success: true, fingerprint: "SHA256:abc123..." };
-};
-
 // ------------------- MAIN COMPONENT -------------------
 export default function VpsSettings() {
-  const [activeTab, setActiveTab] = useState("settings"); // "settings", "ip", "ssh"
+  const [activeTab, setActiveTab] = useState("settings");
   const { id } = useParams();
-  const { data: instance, isLoading: isInstanceLoading } = useVpsInstance(id);
 
   return (
     <div className="p-6 md:p-8 max-w-7xl mx-auto space-y-8">
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes settingsTabFadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-settingsTabFadeIn { animation: settingsTabFadeIn 0.2s ease-out both; }
+      `}</style>
+
       {/* Header with logo */}
       <div className="flex items-center gap-3 border-b border-slate-200 pb-6">
         <div className="p-3 bg-indigo-100 rounded-2xl">
-          <SettingsIcon className="w-8 h-8 text-indigo-600" />
+          <Icon name="settings" size={32} className="text-indigo-600" />
         </div>
         <div>
           <h1 className="text-2xl md:text-3xl font-extrabold text-slate-800">
@@ -92,38 +183,23 @@ export default function VpsSettings() {
         <TabButton
           active={activeTab === "settings"}
           onClick={() => setActiveTab("settings")}
-          icon={<SettingsIcon size={18} />}
+          icon={<Icon name="settings" size={18} />}
           label="Settings"
         />
         <TabButton
           active={activeTab === "ip"}
           onClick={() => setActiveTab("ip")}
-          icon={<Globe size={18} />}
+          icon={<Icon name="globe" size={18} />}
           label="IP Address"
         />
-        {/* <TabButton
-          active={activeTab === "ssh"}
-          onClick={() => setActiveTab("ssh")}
-          icon={<Key size={18} />}
-          label="SSH Keys"
-        /> */}
       </div>
 
-      {/* Dynamic Content Area */}
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -10 }}
-          transition={{ duration: 0.2 }}
-          className="mt-6"
-        >
-          {activeTab === "settings" && <SettingsSection />}
-          {activeTab === "ip" && <IPSection />}
-          {activeTab === "ssh" && <SSHSection />}
-        </motion.div>
-      </AnimatePresence>
+      {/* Dynamic Content Area — CSS fade via key */}
+      <div key={activeTab} className="mt-6 animate-settingsTabFadeIn">
+        {activeTab === "settings" && <SettingsSection />}
+        {activeTab === "ip" && <IPSection />}
+        {activeTab === "ssh" && <SSHSection />}
+      </div>
     </div>
   );
 }
@@ -132,13 +208,11 @@ export default function VpsSettings() {
 const TabButton = ({ active, onClick, icon, label }) => (
   <button
     onClick={onClick}
-    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all
-      ${
-        active
-          ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
-          : "bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200"
-      }
-    `}
+    className={`flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm transition-all ${
+      active
+        ? "bg-indigo-600 text-white shadow-md shadow-indigo-200"
+        : "bg-white text-slate-600 hover:bg-indigo-50 border border-slate-200"
+    }`}
   >
     {icon}
     {label}
@@ -147,7 +221,7 @@ const TabButton = ({ active, onClick, icon, label }) => (
 
 // ------------------- SETTINGS SECTION -------------------
 const SettingsSection = () => {
-  const [step, setStep] = useState(1); // 1: Current Password, 2: New Password, 3: Confirm Password
+  const [step, setStep] = useState(1);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -156,27 +230,10 @@ const SettingsSection = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  //   const [loading, setLoading] = useState(false);
-  //   const [message, setMessage] = useState({ type: "", text: "" });
-  //  const [showPasswordForm, setShowPasswordForm] = useState(false);
-  //   const [currentPassword, setCurrentPassword] = useState("");
-  //   const [newPassword, setNewPassword] = useState("");
-  //   const [confirmPassword, setConfirmPassword] = useState("");
-  //   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  //   const [showNewPassword, setShowNewPassword] = useState(false);
   const navigate = useNavigate();
-
   const { id } = useParams();
   const { data: instance } = useVpsInstance(id);
   const changePassword = useChangeRootPassword();
-
-  // VPS Config state (example)
-  const [vpsConfig, setVpsConfig] = useState({
-    cpuCores: 4,
-    ramGB: 8,
-    diskGB: 100,
-  });
-  const [tempConfig, setTempConfig] = useState(vpsConfig);
 
   const handleCurrentPasswordSubmit = (e) => {
     e.preventDefault();
@@ -189,23 +246,19 @@ const SettingsSection = () => {
 
   const handleNewPasswordSubmit = (e) => {
     e.preventDefault();
-
     if (newPassword.length < 6) {
       toast.error("Password must be at least 6 characters long");
       return;
     }
-
     setStep(3);
   };
 
   const handleConfirmPasswordSubmit = async (e) => {
     e.preventDefault();
-
     if (newPassword !== confirmPassword) {
       toast.error("Passwords do not match");
       return;
     }
-
     setIsLoading(true);
     try {
       await changePassword.mutateAsync({
@@ -213,8 +266,6 @@ const SettingsSection = () => {
         currentPassword: currentPassword,
         newPassword: newPassword,
       });
-
-      // Reset form
       setStep(1);
       setCurrentPassword("");
       setNewPassword("");
@@ -249,52 +300,13 @@ const SettingsSection = () => {
     return { text: "Strong", color: "text-green-500" };
   };
 
-  const handlePasswordSubmit = async (e) => {
-    e.preventDefault();
-
-    if (newPassword !== confirmPassword) {
-      toast.error("Passwords do not match");
-      return;
-    }
-
-    if (newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters long");
-      return;
-    }
-
-    if (!newPassword.match(/[A-Z]/)) {
-      toast.error("Password must contain at least one uppercase letter");
-      return;
-    }
-
-    if (!newPassword.match(/[0-9]/)) {
-      toast.error("Password must contain at least one number");
-      return;
-    }
-
-    try {
-      await changePassword.mutateAsync({
-        id: id,
-        currentPassword: currentPassword,
-        newPassword: newPassword,
-      });
-
-      setShowPasswordForm(false);
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-    } catch (err) {
-      console.error("Password change error:", err);
-    }
-  };
-
   return (
     <div className="space-y-6">
       {/* Change Root Password Card */}
       <Card>
         <div className="flex items-center gap-3 mb-6">
           <div className="p-2 bg-amber-100 rounded-xl">
-            <Lock className="w-6 h-6 text-amber-600" />
+            <Icon name="lock" size={24} className="text-amber-600" />
           </div>
           <div>
             <h3 className="font-bold text-slate-800">Root Password</h3>
@@ -315,7 +327,7 @@ const SettingsSection = () => {
                     : "border-slate-300 bg-white text-slate-400"
                 }`}
               >
-                {step > s ? <CheckCircle size={16} /> : s}
+                {step > s ? <Icon name="checkCircle" size={16} /> : s}
               </div>
               {s < 3 && (
                 <div
@@ -350,11 +362,10 @@ const SettingsSection = () => {
                   onClick={() => setShowCurrentPassword(!showCurrentPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
                 >
-                  {showCurrentPassword ? (
-                    <EyeOff size={16} />
-                  ) : (
-                    <Eye size={16} />
-                  )}
+                  <Icon
+                    name={showCurrentPassword ? "eyeOff" : "eye"}
+                    size={16}
+                  />
                 </button>
               </div>
             </div>
@@ -363,7 +374,7 @@ const SettingsSection = () => {
               type="submit"
               className="w-full px-5 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition flex items-center justify-center gap-2"
             >
-              Continue <ArrowRight size={16} />
+              Continue <Icon name="arrowRight" size={16} />
             </button>
           </form>
         )}
@@ -390,7 +401,7 @@ const SettingsSection = () => {
                   onClick={() => setShowNewPassword(!showNewPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
                 >
-                  {showNewPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  <Icon name={showNewPassword ? "eyeOff" : "eye"} size={16} />
                 </button>
               </div>
               {newPassword && (
@@ -417,7 +428,7 @@ const SettingsSection = () => {
                 type="submit"
                 className="flex-1 px-5 py-2 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition flex items-center justify-center gap-2"
               >
-                Continue <ArrowRight size={16} />
+                Continue <Icon name="arrowRight" size={16} />
               </button>
             </div>
           </form>
@@ -445,11 +456,10 @@ const SettingsSection = () => {
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
                 >
-                  {showConfirmPassword ? (
-                    <EyeOff size={16} />
-                  ) : (
-                    <Eye size={16} />
-                  )}
+                  <Icon
+                    name={showConfirmPassword ? "eyeOff" : "eye"}
+                    size={16}
+                  />
                 </button>
               </div>
               {confirmPassword && newPassword !== confirmPassword && (
@@ -479,7 +489,7 @@ const SettingsSection = () => {
                   </>
                 ) : (
                   <>
-                    <Save size={16} />
+                    <Icon name="save" size={16} />
                     Update Password
                   </>
                 )}
@@ -494,7 +504,7 @@ const SettingsSection = () => {
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-purple-100 rounded-xl">
-              <Server className="w-6 h-6 text-purple-600" />
+              <Icon name="server" size={24} className="text-purple-600" />
             </div>
             <div>
               <h3 className="font-bold text-slate-800">VPS Configuration</h3>
@@ -504,9 +514,7 @@ const SettingsSection = () => {
             </div>
           </div>
           <button
-            onClick={() => {
-              navigate("/vps");
-            }}
+            onClick={() => navigate("/vps")}
             className="px-4 py-2 text-sm font-semibold text-indigo-600 border border-indigo-200 rounded-xl hover:bg-indigo-50 transition"
           >
             Change Configuration
@@ -515,22 +523,22 @@ const SettingsSection = () => {
 
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-4 gap-4 pt-4 border-t border-slate-100">
           <ConfigStat
-            icon={<Cpu size={18} />}
+            icon={<Icon name="cpu" size={18} />}
             label="vCPU Cores"
             value={`${instance?.planId?.vcpu || 1}`}
           />
           <ConfigStat
-            icon={<Activity size={18} />}
+            icon={<Icon name="activity" size={18} />}
             label="RAM"
             value={`${instance?.planId?.ram}`}
           />
           <ConfigStat
-            icon={<HardDrive size={18} />}
+            icon={<Icon name="hardDrive" size={18} />}
             label="Disk"
             value={`${instance?.planId?.storage}`}
           />
           <ConfigStat
-            icon={<CreditCard size={18} />}
+            icon={<Icon name="creditCard" size={18} />}
             label="Current plan"
             value={`${instance?.planId?.name}`}
           />
@@ -542,135 +550,27 @@ const SettingsSection = () => {
 
 // ------------------- IP ADDRESS SECTION -------------------
 const IPSection = () => {
-  const [ptrValue, setPtrValue] = useState(mockIPInfo.ptrRecord);
-  const [isEditingPtr, setIsEditingPtr] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState({ type: "", text: "" });
-
   const { id } = useParams();
-  const { data: instance, isLoading: isInstanceLoading } = useVpsInstance(id);
-
-  const handleSetPTR = async () => {
-    if (!ptrValue.trim()) {
-      setMessage({ type: "error", text: "PTR record cannot be empty" });
-      return;
-    }
-    setLoading(true);
-    try {
-      await setPTRRecord(ptrValue);
-      setMessage({ type: "success", text: "PTR record updated successfully" });
-      setIsEditingPtr(false);
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-    } finally {
-      setLoading(false);
-      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
-    }
-  };
-
-  const handleDeletePTR = async () => {
-    if (!confirm("Are you sure you want to delete the PTR record?")) return;
-    setLoading(true);
-    try {
-      await deletePTRRecord();
-      setPtrValue("");
-      setMessage({ type: "success", text: "PTR record deleted" });
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-    } finally {
-      setLoading(false);
-      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
-    }
-  };
+  const { data: instance } = useVpsInstance(id);
 
   return (
     <div className="space-y-6">
-      {/* IP Information Card */}
       <Card>
         <h3 className="font-bold text-slate-800 flex items-center gap-2 mb-4">
-          <Globe size={20} /> IP Address Information
+          <Icon name="globe" size={20} /> IP Address Information
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InfoRow label="IPv4" value={instance?.publicIp} copyable />
-          {/* <InfoRow label="IPv6" value={mockIPInfo.ipv6} copyable /> */}
           <InfoRow label="Device" value={instance?.os} />
           <InfoRow label="Location" value={instance?.location} />
-          <InfoRow label="ISP" value={"Jio"} />
+          <InfoRow label="ISP" value="Jio" />
         </div>
       </Card>
-
-      {/* PTR Record Card */}
-      {/* <Card>
-        <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
-          <h3 className="font-bold text-slate-800">PTR Record (Reverse DNS)</h3>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setIsEditingPtr(true)}
-              className="px-3 py-1.5 text-sm bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100"
-            >
-              Set PTR Record
-            </button>
-            <button
-              onClick={handleDeletePTR}
-              disabled={!ptrValue || loading}
-              className="px-3 py-1.5 text-sm bg-red-50 text-red-600 rounded-lg hover:bg-red-100 disabled:opacity-40"
-            >
-              Delete PTR Record
-            </button>
-          </div>
-        </div>
-
-        {isEditingPtr ? (
-          <div className="mt-3 space-y-3">
-            <input
-              type="text"
-              value={ptrValue}
-              onChange={(e) => setPtrValue(e.target.value)}
-              placeholder="Enter PTR record (e.g., server.yourdomain.com)"
-              className="w-full px-4 py-2 border border-slate-300 rounded-xl"
-            />
-            <div className="flex gap-2">
-              <button
-                onClick={handleSetPTR}
-                disabled={loading}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold"
-              >
-                {loading ? "Saving..." : "Save PTR Record"}
-              </button>
-              <button
-                onClick={() => setIsEditingPtr(false)}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="bg-slate-50 p-3 rounded-xl">
-            <p className="text-sm text-slate-600">
-              Current PTR: <span className="font-mono font-semibold">{ptrValue || "Not set"}</span>
-            </p>
-          </div>
-        )}
-      </Card> */}
-
-      {message.text && (
-        <div
-          className={`flex items-center gap-2 p-3 rounded-xl ${message.type === "success" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}
-        >
-          {message.type === "success" ? (
-            <CheckCircle size={18} />
-          ) : (
-            <AlertCircle size={18} />
-          )}
-          {message.text}
-        </div>
-      )}
     </div>
   );
 };
 
-// ------------------- SSH KEY SECTION -------------------
+// ------------------- SSH KEY SECTION (preserved for future) -------------------
 const SSHSection = () => {
   const [keys, setKeys] = useState([
     {
@@ -686,114 +586,16 @@ const SSHSection = () => {
       publicKey: "ssh-rsa AAAAC3...",
     },
   ]);
-  const [showForm, setShowForm] = useState(false);
-  const [keyName, setKeyName] = useState("");
-  const [publicKey, setPublicKey] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState({ type: "", text: "" });
-
-  const handleCreateKey = async (e) => {
-    e.preventDefault();
-    if (!keyName.trim() || !publicKey.trim()) {
-      setMessage({
-        type: "error",
-        text: "Both name and public key are required",
-      });
-      return;
-    }
-    setLoading(true);
-    try {
-      const result = await createSSHKey(keyName, publicKey);
-      const newKey = {
-        id: Date.now(),
-        name: keyName,
-        fingerprint: result.fingerprint,
-        publicKey: publicKey.slice(0, 30) + "...",
-      };
-      setKeys([...keys, newKey]);
-      setMessage({ type: "success", text: "SSH key added successfully" });
-      setShowForm(false);
-      setKeyName("");
-      setPublicKey("");
-    } catch (err) {
-      setMessage({ type: "error", text: err.message });
-    } finally {
-      setLoading(false);
-      setTimeout(() => setMessage({ type: "", text: "" }), 3000);
-    }
-  };
 
   const handleDeleteKey = (id) => {
     if (confirm("Remove this SSH key?")) {
       setKeys(keys.filter((k) => k.id !== id));
-      setMessage({ type: "success", text: "SSH key removed" });
-      setTimeout(() => setMessage({ type: "", text: "" }), 2000);
     }
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center flex-wrap gap-3">
-        <h3 className="font-bold text-slate-800 text-xl">SSH Keys</h3>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-xl hover:bg-indigo-700 transition"
-        >
-          <Plus size={18} /> Add SSH Key
-        </button>
-      </div>
-
-      {showForm && (
-        <Card>
-          <form onSubmit={handleCreateKey} className="space-y-4">
-            <div>
-              <label className="block text-sm font-medium text-slate-700">
-                Key Name (e.g., My Laptop)
-              </label>
-              <input
-                type="text"
-                value={keyName}
-                onChange={(e) => setKeyName(e.target.value)}
-                className="mt-1 w-full px-4 py-2 border border-slate-300 rounded-xl"
-                required
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-slate-700">
-                Public Key
-              </label>
-              <textarea
-                value={publicKey}
-                onChange={(e) => setPublicKey(e.target.value)}
-                rows={3}
-                className="mt-1 w-full px-4 py-2 border border-slate-300 rounded-xl font-mono text-sm"
-                placeholder="ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQ..."
-                required
-              />
-              <p className="text-xs text-slate-400 mt-1">
-                Paste your public key (starts with ssh-rsa, ssh-ed25519, etc.)
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm font-semibold disabled:opacity-50"
-              >
-                {loading ? "Adding..." : "Add Key"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="px-4 py-2 border border-slate-300 rounded-lg text-sm"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        </Card>
-      )}
-
+      <h3 className="font-bold text-slate-800 text-xl">SSH Keys</h3>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {keys.map((key) => (
           <Card key={key.id}>
@@ -809,29 +611,15 @@ const SSHSection = () => {
                 onClick={() => handleDeleteKey(key.id)}
                 className="text-red-500 hover:text-red-700 p-1"
               >
-                <Trash2 size={18} />
+                <Icon name="trash" size={18} />
               </button>
             </div>
           </Card>
         ))}
       </div>
-
-      {keys.length === 0 && !showForm && (
+      {keys.length === 0 && (
         <div className="text-center py-10 text-slate-400">
-          No SSH keys added. Click "Add SSH Key" to get started.
-        </div>
-      )}
-
-      {message.text && (
-        <div
-          className={`flex items-center gap-2 p-3 rounded-xl ${message.type === "success" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}
-        >
-          {message.type === "success" ? (
-            <CheckCircle size={18} />
-          ) : (
-            <AlertCircle size={18} />
-          )}
-          {message.text}
+          No SSH keys added.
         </div>
       )}
     </div>
@@ -850,6 +638,7 @@ const Card = ({ children, className = "" }) => (
 const InfoRow = ({ label, value, copyable = false }) => {
   const [copied, setCopied] = useState(false);
   const handleCopy = () => {
+    if (!value) return;
     navigator.clipboard.writeText(value);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -866,7 +655,11 @@ const InfoRow = ({ label, value, copyable = false }) => {
             onClick={handleCopy}
             className="text-slate-400 hover:text-indigo-600"
           >
-            {copied ? <CheckCircle size={14} /> : <Copy size={14} />}
+            {copied ? (
+              <Icon name="checkCircle" size={14} />
+            ) : (
+              <Icon name="copy" size={14} />
+            )}
           </button>
         )}
       </div>

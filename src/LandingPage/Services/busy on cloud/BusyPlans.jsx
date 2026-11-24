@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { motion } from "framer-motion";
 
 const plans = [
   {
@@ -83,28 +82,26 @@ export default function BusyPlans() {
   const [billingCycle, setBillingCycle] = useState("yearly");
 
   return (
-    <>
-      <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet"
-      />
-      <section className="relative py-5 px-4 sm:px-8 bg-gradient-to-br from-[#f8faff] via-[#f0f4ff] to-[#f4f6fc] font-['Inter'] overflow-hidden">
-        {/* Subtle background colours */}
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[50rem] h-[50rem] bg-indigo-300/10 rounded-full blur-3xl" />
-          <div className="absolute -top-20 left-10 w-[30rem] h-[30rem] bg-purple-300/10 rounded-full blur-3xl" />
-          <div className="absolute top-1/2 right-0 w-[28rem] h-[28rem] bg-cyan-300/10 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 w-[24rem] h-[24rem] bg-blue-300/10 rounded-full blur-3xl" />
-          <div
-            className="absolute inset-0 opacity-[0.025]"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle, #4338ca 1px, transparent 1px)",
-              backgroundSize: "40px 40px",
-            }}
-          />
-        </div>
-      </section>
-    </>
+    <section
+      className="relative py-5 px-4 sm:px-8
+      bg-gradient-to-br from-[#f8faff] via-[#f0f4ff] to-[#f4f6fc]
+      overflow-hidden"
+    >
+      {/* Lightweight Background */}
+      <div className="absolute inset-0 pointer-events-none">
+        <div
+          className="absolute inset-0 opacity-[0.025]"
+          style={{
+            backgroundImage:
+              "radial-gradient(circle, #4338ca 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
+      </div>
+
+      <div className="relative z-10 max-w-7xl mx-auto">
+        {/* Existing pricing content goes here */}
+      </div>
+    </section>
   );
 }

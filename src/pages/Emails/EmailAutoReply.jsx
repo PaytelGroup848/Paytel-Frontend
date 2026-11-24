@@ -1,23 +1,74 @@
-import React, { useState, useEffect } from 'react';
-import ReactDOM from 'react-dom';
-import { useNavigate } from 'react-router-dom';
-import {
-  Home,
-  ChevronRight,
-  Mail,
-  X,
-  ShieldCheck,
-  Edit3,
-  ArrowLeft,
-} from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
-import toast from 'react-hot-toast';
-import EmailSidebar from './EmailSidebar';
+import React, { useState, useEffect, memo } from "react";
+import ReactDOM from "react-dom";
+import { useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
+import EmailSidebar from "./EmailSidebar";
+import { useEmailPlans } from "../../hooks/useEmailHosting";
 
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 16, className = "" }) => {
+  const paths = {
+    home: (
+      <>
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <polyline points="9 22 9 12 15 12 15 22" />
+      </>
+    ),
+    chevronRight: <polyline points="9 18 15 12 9 6" />,
+    mail: (
+      <>
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+      </>
+    ),
+    x: (
+      <>
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+      </>
+    ),
+    shieldCheck: (
+      <>
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        <polyline points="9 12 11 14 15 10" />
+      </>
+    ),
+    edit3: (
+      <>
+        <path d="M12 20h9" />
+        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+      </>
+    ),
+    arrowLeft: (
+      <>
+        <line x1="19" y1="12" x2="5" y2="12" />
+        <polyline points="12 19 5 12 12 5" />
+      </>
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
 
-/* ============================================================
-   Hook – fetch auto‑reply settings for a plan (demo fallback)
-   ============================================================ */
+/* ─────────────────────────────────────────────
+   Hook – fetch auto-reply settings (demo fallback)
+   ───────────────────────────────────────────── */
 const useAutoReplies = (planId) => {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -26,42 +77,46 @@ const useAutoReplies = (planId) => {
     const fetchData = async () => {
       try {
         const res = await fetch(`/api/auto-replies?planId=${planId}`);
-        const ct = res.headers.get('content-type') || '';
-        if (!res.ok || ct.includes('text/html')) throw new Error();
+        const ct = res.headers.get("content-type") || "";
+        if (!res.ok || ct.includes("text/html")) throw new Error();
         const json = await res.json();
         setData(json);
       } catch {
         const planIdNum = planId ? parseInt(planId, 10) : null;
         if (!planIdNum) {
-          setData({ domain: '', mailboxes: [] });
+          setData({ domain: "", mailboxes: [] });
         } else {
           const allMailboxes = {
             1: [
               {
-                email: 'care@cloudedata.info',
+                email: "care@cloudedata.info",
                 autoReply: {
-                  subject: 'greetings',
-                  message: 'Hello, I am currently unavailable.',
+                  subject: "greetings",
+                  message: "Hello, I am currently unavailable.",
                   startImmediately: false,
                   neverEnd: true,
-                  startDate: '2026-05-05',
-                  endDate: '',
+                  startDate: "2026-05-05",
+                  endDate: "",
                   usePlainText: false,
                 },
               },
             ],
             2: [
-              { email: 'news@news.cloudedata.info', autoReply: null },
-              { email: 'editor@news.cloudedata.info', autoReply: null },
+              { email: "news@news.cloudedata.info", autoReply: null },
+              { email: "editor@news.cloudedata.info", autoReply: null },
             ],
             3: [
-              { email: 'admin@enterprise.cloudedata.info', autoReply: null },
-              { email: 'support@enterprise.cloudedata.info', autoReply: null },
+              { email: "admin@enterprise.cloudedata.info", autoReply: null },
+              { email: "support@enterprise.cloudedata.info", autoReply: null },
             ],
           };
-          const domains = { 1: 'cloudedata.info', 2: 'news.cloudedata.info', 3: 'enterprise.cloudedata.info' };
+          const domains = {
+            1: "cloudedata.info",
+            2: "news.cloudedata.info",
+            3: "enterprise.cloudedata.info",
+          };
           setData({
-            domain: domains[planIdNum] || '',
+            domain: domains[planIdNum] || "",
             mailboxes: allMailboxes[planIdNum] || [],
           });
         }
@@ -75,19 +130,23 @@ const useAutoReplies = (planId) => {
   return { data, loading, setData };
 };
 
-/* ============================================================
-   Auto Reply Modal – full form (unchanged from previous)
-   ============================================================ */
+/* ─────────────────────────────────────────────
+   Auto Reply Modal
+   ───────────────────────────────────────────── */
 const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
   const existing = mailbox.autoReply || {};
-  const [subject, setSubject] = useState(existing.subject || '');
-  const [message, setMessage] = useState(existing.message || '');
-  const [startImmediately, setStartImmediately] = useState(existing.startImmediately !== false);
+  const [subject, setSubject] = useState(existing.subject || "");
+  const [message, setMessage] = useState(existing.message || "");
+  const [startImmediately, setStartImmediately] = useState(
+    existing.startImmediately !== false,
+  );
   const [neverEnd, setNeverEnd] = useState(existing.neverEnd || false);
-  const [startDate, setStartDate] = useState(existing.startDate || '');
-  const [endDate, setEndDate] = useState(existing.endDate || '');
-  const [usePlainText, setUsePlainText] = useState(existing.usePlainText || false);
-  const [error, setError] = useState('');
+  const [startDate, setStartDate] = useState(existing.startDate || "");
+  const [endDate, setEndDate] = useState(existing.endDate || "");
+  const [usePlainText, setUsePlainText] = useState(
+    existing.usePlainText || false,
+  );
+  const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
 
@@ -95,22 +154,22 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
 
   const handleSave = () => {
     if (!subject.trim()) {
-      setError('Subject is required');
+      setError("Subject is required");
       return;
     }
     if (!message.trim()) {
-      setError('Message is required');
+      setError("Message is required");
       return;
     }
     if (!startImmediately && !startDate) {
-      setError('Start date is required if not starting immediately');
+      setError("Start date is required if not starting immediately");
       return;
     }
     if (!neverEnd && !endDate) {
-      setError('End date is required if not never ending');
+      setError("End date is required if not never ending");
       return;
     }
-    setError('');
+    setError("");
     setSaving(true);
     setTimeout(() => {
       const reply = {
@@ -118,45 +177,55 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
         message: message.trim(),
         startImmediately,
         neverEnd,
-        startDate: startImmediately ? '' : startDate,
-        endDate: neverEnd ? '' : endDate,
+        startDate: startImmediately ? "" : startDate,
+        endDate: neverEnd ? "" : endDate,
         usePlainText,
       };
       onSave(mailbox.email, reply);
       setSaving(false);
-      toast.success(isEdit ? 'Auto‑reply updated' : 'Auto‑reply created');
+      toast.success(isEdit ? "Auto‑reply updated" : "Auto‑reply created");
       onClose();
     }, 600);
   };
 
   return ReactDOM.createPortal(
-    <AnimatePresence>
+    <>
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes autoReplyBackdrop {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+        @keyframes autoReplyModal {
+          from { opacity: 0; transform: scale(0.95); }
+          to   { opacity: 1; transform: scale(1); }
+        }
+        .animate-autoReplyBackdrop { animation: autoReplyBackdrop 0.2s ease-out both; }
+        .animate-autoReplyModal { animation: autoReplyModal 0.25s ease-out both; }
+      `}</style>
+
       <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="absolute inset-0 bg-white/70 backdrop-blur-sm"
+        <div
+          className="absolute inset-0 bg-white/70 backdrop-blur-sm animate-autoReplyBackdrop"
           onClick={onClose}
         />
-        <motion.div
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          className="relative bg-white border-2 border-slate-200 rounded-3xl shadow-2xl w-full max-w-lg p-8 z-10"
-        >
+        <div className="relative bg-white border-2 border-slate-200 rounded-3xl shadow-2xl w-full max-w-lg p-8 z-10 animate-autoReplyModal">
           <button
             onClick={onClose}
             className="absolute top-5 right-5 p-2 rounded-xl text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition"
+            aria-label="Close"
           >
-            <X size={20} />
+            <Icon name="x" size={20} />
           </button>
 
           <h2 className="text-2xl font-black text-slate-800 mb-2">
-            {isEdit ? 'Edit' : 'Set'} Automatic Reply
+            {isEdit ? "Edit" : "Set"} Automatic Reply
           </h2>
           <p className="text-sm text-slate-500 mb-6">
-            Mailbox: <span className="font-semibold text-slate-700">{mailbox.email}</span>
+            Mailbox:{" "}
+            <span className="font-semibold text-slate-700">
+              {mailbox.email}
+            </span>
           </p>
 
           <div className="space-y-4">
@@ -182,7 +251,7 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Out of Office Reply"
                 className={`w-full p-3 bg-slate-50 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200 ${
-                  error && !subject ? 'border-red-300' : 'border-slate-200'
+                  error && !subject ? "border-red-300" : "border-slate-200"
                 }`}
               />
             </div>
@@ -194,7 +263,7 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
                 </label>
                 <input
                   type="date"
-                  value={startImmediately ? '' : startDate}
+                  value={startImmediately ? "" : startDate}
                   onChange={(e) => setStartDate(e.target.value)}
                   disabled={startImmediately}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-100 disabled:text-slate-400"
@@ -206,7 +275,7 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
                 </label>
                 <input
                   type="date"
-                  value={neverEnd ? '' : endDate}
+                  value={neverEnd ? "" : endDate}
                   onChange={(e) => setEndDate(e.target.value)}
                   disabled={neverEnd}
                   className="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200 disabled:bg-slate-100 disabled:text-slate-400"
@@ -245,7 +314,7 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
                 rows={6}
                 placeholder="Type your automatic reply…"
                 className={`w-full p-3 bg-slate-50 border rounded-xl text-sm outline-none focus:ring-2 focus:ring-indigo-200 resize-none ${
-                  error && !message ? 'border-red-300' : 'border-slate-200'
+                  error && !message ? "border-red-300" : "border-slate-200"
                 }`}
               />
               <div className="flex items-center justify-between mt-1">
@@ -263,13 +332,15 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
                   onClick={() => setShowPreview(!showPreview)}
                   className="text-xs text-indigo-600 hover:underline"
                 >
-                  {showPreview ? 'Hide' : 'HTML'} preview
+                  {showPreview ? "Hide" : "HTML"} preview
                 </button>
               </div>
               {showPreview && (
                 <div className="mt-2 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-700">
                   {usePlainText ? (
-                    <pre className="font-sans whitespace-pre-wrap">{message}</pre>
+                    <pre className="font-sans whitespace-pre-wrap">
+                      {message}
+                    </pre>
                   ) : (
                     <div dangerouslySetInnerHTML={{ __html: message }} />
                   )}
@@ -279,7 +350,7 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
 
             {error && (
               <p className="text-red-500 text-xs flex items-center gap-1">
-                <X size={12} /> {error}
+                <Icon name="x" size={12} /> {error}
               </p>
             )}
           </div>
@@ -299,24 +370,24 @@ const AutoReplyModal = ({ mailbox, onClose, onSave }) => {
               {saving ? (
                 <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
               ) : (
-                <ShieldCheck size={18} />
+                <Icon name="shieldCheck" size={18} />
               )}
-              {saving ? 'Saving…' : 'Create'}
+              {saving ? "Saving…" : "Create"}
             </button>
           </div>
-        </motion.div>
+        </div>
       </div>
-    </AnimatePresence>,
-    document.body
+    </>,
+    document.body,
   );
 };
 
-/* ============================================================
+/* ─────────────────────────────────────────────
    Automatic Reply Page Component
-   ============================================================ */
+   ───────────────────────────────────────────── */
 export default function AutoReplyPage() {
   const navigate = useNavigate();
-  const { selectedPlanId } = useEmailPlan();
+  const { selectedPlanId } = useEmailPlans();
   const { data, loading, setData } = useAutoReplies(selectedPlanId);
   const [editingMailbox, setEditingMailbox] = useState(null);
 
@@ -324,20 +395,20 @@ export default function AutoReplyPage() {
     setData((prev) => ({
       ...prev,
       mailboxes: prev.mailboxes.map((mb) =>
-        mb.email === email ? { ...mb, autoReply: reply } : mb
+        mb.email === email ? { ...mb, autoReply: reply } : mb,
       ),
     }));
   };
 
   const handleDeleteReply = (email) => {
-    if (window.confirm('Delete this auto‑reply?')) {
+    if (window.confirm("Delete this auto‑reply?")) {
       setData((prev) => ({
         ...prev,
         mailboxes: prev.mailboxes.map((mb) =>
-          mb.email === email ? { ...mb, autoReply: null } : mb
+          mb.email === email ? { ...mb, autoReply: null } : mb,
         ),
       }));
-      toast.success('Auto‑reply deleted');
+      toast.success("Auto‑reply deleted");
     }
   };
 
@@ -354,17 +425,32 @@ export default function AutoReplyPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-indigo-50/30 p-6 md:p-10">
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes autoPageIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-autoPageIn { animation: autoPageIn 0.3s ease-out both; }
+      `}</style>
+
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-sm text-slate-500 mb-6">
-        <button onClick={() => navigate('/')} className="hover:text-indigo-600 transition flex items-center gap-1">
-          <Home size={16} />
+        <button
+          onClick={() => navigate("/")}
+          className="hover:text-indigo-600 transition flex items-center gap-1"
+        >
+          <Icon name="home" size={16} />
           <span className="font-medium">Dashboard</span>
         </button>
-        <ChevronRight size={16} />
-        <button onClick={() => navigate('/emails')} className="hover:text-indigo-600 transition">
-          {hasPlan ? domain : 'Emails'}
+        <Icon name="chevronRight" size={16} />
+        <button
+          onClick={() => navigate("/emails")}
+          className="hover:text-indigo-600 transition"
+        >
+          {hasPlan ? domain : "Emails"}
         </button>
-        <ChevronRight size={16} />
+        <Icon name="chevronRight" size={16} />
         <span className="font-bold text-slate-800">Automatic Reply</span>
       </div>
 
@@ -372,42 +458,51 @@ export default function AutoReplyPage() {
         <EmailSidebar />
         <div className="flex-1">
           {!hasPlan ? (
-            <motion.div
-              initial={{ y: 10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              className="bg-white/90 backdrop-blur-md rounded-2xl p-6 text-center border-2 border-slate-200/80"
-            >
-              <Mail size={48} className="mx-auto text-slate-300 mb-4" />
-              <h3 className="text-lg font-bold text-slate-700 mb-2">Select a plan</h3>
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 text-center border-2 border-slate-200/80 animate-autoPageIn">
+              <Icon
+                name="mail"
+                size={48}
+                className="mx-auto text-slate-300 mb-4"
+              />
+              <h3 className="text-lg font-bold text-slate-700 mb-2">
+                Select a plan
+              </h3>
               <p className="text-sm text-slate-500 mb-4">
                 Please choose an email plan to manage automatic replies.
               </p>
               <button
-                onClick={() => navigate('/emails')}
+                onClick={() => navigate("/emails")}
                 className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 text-white font-semibold rounded-xl hover:bg-indigo-700 transition shadow-md"
               >
-                <ArrowLeft size={16} /> Go to Emails
+                <Icon name="arrowLeft" size={16} /> Go to Emails
               </button>
-            </motion.div>
+            </div>
           ) : (
-            <motion.div
-              initial={{ y: 10, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              className="bg-white/90 backdrop-blur-md rounded-2xl p-6 shadow-sm border-2 border-slate-200/80"
-            >
+            <div className="bg-white/90 backdrop-blur-md rounded-2xl p-6 shadow-sm border-2 border-slate-200/80 animate-autoPageIn">
               <div className="mb-6">
-                <h1 className="text-2xl font-bold text-slate-800">Automatic Reply</h1>
+                <h1 className="text-2xl font-bold text-slate-800">
+                  Automatic Reply
+                </h1>
                 <p className="text-sm text-slate-500 mt-1">
-                  Setup automatic reply while you're on vacation and keep your clients up to date!  
-                  Only 1 automatic reply is sent to the same recipient in 24 hours.
+                  Setup automatic reply while you're on vacation and keep your
+                  clients up to date! Only 1 automatic reply is sent to the same
+                  recipient in 24 hours.
                 </p>
               </div>
 
               {mailboxes.length === 0 ? (
                 <div className="text-center py-16 bg-slate-50 rounded-xl border border-slate-200">
-                  <Mail size={48} className="mx-auto text-slate-300 mb-4" />
-                  <h3 className="text-lg font-bold text-slate-700">No mailboxes found</h3>
-                  <p className="text-sm text-slate-500">This plan has no mailboxes yet.</p>
+                  <Icon
+                    name="mail"
+                    size={48}
+                    className="mx-auto text-slate-300 mb-4"
+                  />
+                  <h3 className="text-lg font-bold text-slate-700">
+                    No mailboxes found
+                  </h3>
+                  <p className="text-sm text-slate-500">
+                    This plan has no mailboxes yet.
+                  </p>
                 </div>
               ) : (
                 <div className="overflow-x-auto">
@@ -423,40 +518,50 @@ export default function AutoReplyPage() {
                     </thead>
                     <tbody className="divide-y-2 divide-slate-100">
                       {mailboxes.map((mb) => (
-                        <tr key={mb.email} className="hover:bg-slate-50/50 transition">
-                          <td className="py-4 pr-4 font-medium text-slate-800">{mb.email}</td>
+                        <tr
+                          key={mb.email}
+                          className="hover:bg-slate-50/50 transition"
+                        >
+                          <td className="py-4 pr-4 font-medium text-slate-800">
+                            {mb.email}
+                          </td>
                           <td className="py-4 pr-4 text-slate-700">
-                            {mb.autoReply ? mb.autoReply.subject : '—'}
+                            {mb.autoReply ? mb.autoReply.subject : "—"}
                           </td>
                           <td className="py-4 pr-4 text-slate-700">
                             {mb.autoReply
                               ? mb.autoReply.startImmediately
-                                ? 'Immediately'
+                                ? "Immediately"
                                 : mb.autoReply.startDate
-                              : '—'}
+                              : "—"}
                           </td>
                           <td className="py-4 pr-4 text-slate-700">
                             {mb.autoReply
                               ? mb.autoReply.neverEnd
-                                ? 'Never'
+                                ? "Never"
                                 : mb.autoReply.endDate
-                              : '—'}
+                              : "—"}
                           </td>
                           <td className="py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
-                              {/* If auto-reply exists → "Edit" button, otherwise "Set Reply" (disabled state when reply exists) */}
                               <button
                                 onClick={() => setEditingMailbox(mb)}
-                                disabled={!!mb.autoReply && !mb.autoReply?.subject} // disable only when reply exists? Actually we want to always allow edit if exists.
+                                disabled={
+                                  !!mb.autoReply && !mb.autoReply?.subject
+                                }
                                 className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                                   mb.autoReply
-                                    ? 'text-indigo-600 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100'
-                                    : 'text-slate-700 bg-slate-100 border border-slate-200 hover:bg-slate-200'
+                                    ? "text-indigo-600 bg-indigo-50 border border-indigo-200 hover:bg-indigo-100"
+                                    : "text-slate-700 bg-slate-100 border border-slate-200 hover:bg-slate-200"
                                 }`}
-                                title={mb.autoReply ? 'Edit auto‑reply' : 'Set auto‑reply'}
+                                title={
+                                  mb.autoReply
+                                    ? "Edit auto‑reply"
+                                    : "Set auto‑reply"
+                                }
                               >
-                                <Edit3 size={14} />
-                                {mb.autoReply ? 'Edit' : 'Set Reply'}
+                                <Icon name="edit3" size={14} />
+                                {mb.autoReply ? "Edit" : "Set Reply"}
                               </button>
                               {mb.autoReply && (
                                 <button
@@ -464,7 +569,7 @@ export default function AutoReplyPage() {
                                   className="p-1.5 rounded-lg text-red-500 hover:bg-red-50 transition-colors"
                                   title="Delete auto‑reply"
                                 >
-                                  <X size={16} />
+                                  <Icon name="x" size={16} />
                                 </button>
                               )}
                             </div>
@@ -475,7 +580,7 @@ export default function AutoReplyPage() {
                   </table>
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
         </div>
       </div>

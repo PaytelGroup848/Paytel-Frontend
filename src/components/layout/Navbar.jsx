@@ -1,15 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+
 import {
-  Bell,
   ChevronDown,
   LogOut,
-  Search,
   CreditCard,
   ShieldCheck,
-  Command,
-  LayoutDashboard,
   Menu,
   User,
 } from "lucide-react";
@@ -20,96 +16,129 @@ import { useLogout } from "../../hooks/useAuth";
 
 export default function Navbar({ isSidebarOpen, onMenuClick }) {
   const navigate = useNavigate();
+
   const { user } = useAuthStore();
   const logout = useLogout();
+
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
   const menuRef = useRef(null);
 
+  // Optimize scroll listener
   useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 20);
+    };
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    handleScroll();
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
+  // Close dropdown when clicking outside or pressing Escape
   useEffect(() => {
-    const handler = (e) => {
-      if (menuRef.current && !menuRef.current.contains(e.target))
+    if (!open) return;
+
+    const handlePointerDown = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
         setOpen(false);
+      }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
+
+    document.addEventListener("pointerdown", handlePointerDown);
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
+
+  const handleNavigate = (path) => {
+    setOpen(false);
+    navigate(path);
+  };
+
+  const handleLogout = () => {
+    setOpen(false);
+    logout.mutate();
+  };
 
   return (
     <header
       className={`
-        sticky top-0 z-50 w-full transition-all duration-500
+        sticky top-0 z-50 w-full
         bg-gradient-to-r from-white/90 via-indigo-50/40 to-white/90
-        backdrop-blur-xl border-b border-white/80
+        border-b border-white/80
         shadow-[0_8px_30px_rgba(0,0,0,0.08)]
-        ${
-          scrolled
-            ? "shadow-[0_12px_40px_rgba(0,0,0,0.12)] backdrop-blur-2xl"
-            : ""
-        }
+        transition-shadow duration-200
+        ${scrolled ? "shadow-[0_12px_40px_rgba(0,0,0,0.12)]" : ""}
       `}
     >
-      <div className="max-w-[1800px] mx-auto px-4 sm:px-10 py-3 flex items-center justify-between gap-4">
-        {/* LEFT: Mobile menu + Original Brand (hides when sidebar expands) */}
-        <div className="flex items-center gap-3 min-w-[140px]">
+      <div className="mx-auto flex max-w-[1800px] items-center justify-between gap-4 px-4 py-3 sm:px-10">
+        {/* LEFT: Mobile menu + Brand */}
+        <div className="flex min-w-[140px] items-center gap-3">
           <button
+            type="button"
             onClick={onMenuClick}
-            className="md:hidden p-2 rounded-xl bg-white/80 border border-white/60 text-slate-600 hover:text-indigo-600 transition-all backdrop-blur-sm"
+            className="rounded-xl border border-white/60 bg-white/80 p-2 text-slate-600 transition-colors hover:text-indigo-600 md:hidden"
             aria-label="Open sidebar"
           >
             <Menu size={22} />
           </button>
 
-          {/* Original Cloud Logo + Name – visible only when sidebar is closed */}
-          <AnimatePresence mode="wait">
-            {!isSidebarOpen && (
-              <motion.div
-                initial={{ opacity: 0, x: -24 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -24 }}
-                transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-                className="flex items-center gap-3 cursor-pointer group select-none"
-                onClick={() => navigate("/")}
-              >
-                {/* Animated cloud SVG */}
-                <div className="relative flex items-center justify-center h-10">
-                  <motion.img
-                    src="/Cloudedata.svg"
-                    alt="CloudeData Logo"
-                    className="h-10 object-contain drop-shadow-sm group-hover:scale-105 transition-transform duration-300"
-                    animate={{ y: [0, -2, 0] }}
-                    transition={{
-                      repeat: Infinity,
-                      duration: 3,
-                      ease: "easeInOut",
-                    }}
-                  />
-                </div>
-                {/* Brand name */}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {/* Brand Logo */}
+          {!isSidebarOpen && (
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              aria-label="Go to homepage"
+              className="group flex select-none items-center gap-3"
+            >
+              <img
+                src="/Cloudedata.svg"
+                alt="CloudeData Logo"
+                width="auto"
+                height="40"
+                fetchPriority="high"
+                decoding="async"
+                className="h-10 object-contain drop-shadow-sm transition-transform duration-200 group-hover:scale-105"
+              />
+            </button>
+          )}
         </div>
 
-        {/* RIGHT: Notifications + Compact Professional Profile */}
+        {/* RIGHT: Profile */}
         <div className="flex items-center gap-3 sm:gap-4">
-          {/* Compact Profile Button */}
           <div className="relative" ref={menuRef}>
+            {/* Profile Button */}
             <button
-              onClick={() => setOpen(!open)}
+              type="button"
+              onClick={() => setOpen((previous) => !previous)}
+              aria-expanded={open}
+              aria-haspopup="true"
+              aria-label="Open profile menu"
               className={`
-                flex items-center cursor-pointer gap-2.5 p-1.5 pr-3 rounded-[1.25rem] border transition-all duration-300
-                bg-white/70 backdrop-blur-md border-white/60
+                flex cursor-pointer items-center gap-2.5 rounded-[1.25rem]
+                border border-white/60 bg-white/70 p-1.5 pr-3
+                transition-colors duration-200
                 ${
                   open
-                    ? "bg-white border-indigo-300 shadow-lg ring-4 ring-indigo-500/5"
-                    : "shadow-sm hover:bg-white hover:border-slate-200"
+                    ? "border-indigo-300 bg-white shadow-lg ring-4 ring-indigo-500/5"
+                    : "shadow-sm hover:border-slate-200 hover:bg-white"
                 }
               `}
             >
@@ -118,88 +147,99 @@ export default function Navbar({ isSidebarOpen, onMenuClick }) {
                   name={user?.name}
                   size="sm"
                   src={user?.avatar}
-                  className="rounded-xl border-2 border-white shadow-sm w-9 h-9"
+                  className="h-9 w-9 rounded-xl border-2 border-white shadow-sm"
                 />
-               
               </div>
-              <div className="hidden lg:flex flex-col items-start text-left leading-tight">
-                <span className="text-[12px] font-bold text-slate-900 truncate max-w-[100px]">
+
+              <div className="hidden flex-col items-start text-left leading-tight lg:flex">
+                <span className="max-w-[100px] truncate text-[12px] font-bold text-slate-900">
                   {user?.name}
                 </span>
               </div>
+
               <ChevronDown
                 size={14}
-                className={`text-slate-400 transition-transform duration-300 shrink-0 ${open ? "rotate-180 text-indigo-600" : ""}`}
+                className={`
+                  shrink-0 text-slate-400 transition-transform duration-200
+                  ${open ? "rotate-180 text-indigo-600" : ""}
+                `}
               />
             </button>
 
-            {/* Compact Professional Dropdown */}
-            <AnimatePresence>
-              {open && (
-                <motion.div
-                  initial={{ opacity: 0, y: 12, scale: 0.96 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 12, scale: 0.96 }}
-                  className="absolute right-0 mt-3 w-64 bg-white/90 backdrop-blur-xl rounded-2xl border border-white/60 shadow-[0_20px_50px_rgba(0,0,0,0.1)] overflow-hidden z-50 p-2.5"
-                >
-                  {/* Profile header card – compact */}
-                  <div className="flex items-center gap-3 p-4 mb-2 bg-gradient-to-br from-indigo-600 to-violet-600 rounded-xl text-white shadow-md">
-                    <Avatar
-                      name={user?.name}
-                      size="md"
-                      src={user?.avatar}
-                      className="rounded-xl border-2 border-white/20 shrink-0"
-                    />
-                    <div className="flex flex-col truncate">
-                      <p className="font-bold text-sm truncate">{user?.name}</p>
-                      <p className="text-[10px] font-medium text-indigo-100 truncate">
-                        {user?.email}
-                      </p>
+            {/* Profile Dropdown */}
+            {open && (
+              <div
+                role="menu"
+                className="
+                  absolute right-0 z-50 mt-3 w-64 overflow-hidden
+                  rounded-2xl border border-slate-200 bg-white
+                  p-2.5 shadow-[0_20px_50px_rgba(0,0,0,0.1)]
+                  animate-in fade-in slide-in-from-top-2 duration-150
+                "
+              >
+                {/* Profile Header */}
+                <div className="mb-2 flex items-center gap-3 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 p-4 text-white shadow-md">
+                  <Avatar
+                    name={user?.name}
+                    size="md"
+                    src={user?.avatar}
+                    className="shrink-0 rounded-xl border-2 border-white/20"
+                  />
+
+                  <div className="flex min-w-0 flex-col">
+                    <p className="truncate text-sm font-bold">{user?.name}</p>
+
+                    <p className="truncate text-[10px] font-medium text-indigo-100">
+                      {user?.email}
+                    </p>
+                  </div>
+                </div>
+
+                {/* Menu Items */}
+                <div className="space-y-0.5">
+                  <DropdownItem
+                    icon={<User size={16} />}
+                    label="Profile"
+                    onClick={() => handleNavigate("/settings")}
+                  />
+
+                  <DropdownItem
+                    icon={<ShieldCheck size={16} />}
+                    label="Security & Keys"
+                    onClick={() => handleNavigate("/settings/security")}
+                  />
+
+                  <DropdownItem
+                    icon={<CreditCard size={16} />}
+                    label="Billing & Plan"
+                    onClick={() => handleNavigate("/billing/subscriptions")}
+                  />
+
+                  <div className="mx-2 my-1.5 h-px bg-slate-200/60" />
+
+                  {/* Logout */}
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    disabled={logout.isPending}
+                    className="
+                      group flex w-full items-center gap-3
+                      rounded-xl px-3.5 py-3 text-[12px]
+                      font-bold text-red-500 transition-colors
+                      hover:bg-red-50 disabled:cursor-not-allowed
+                      disabled:opacity-50
+                    "
+                  >
+                    <div className="rounded-lg bg-red-50 p-1.5 transition-colors group-hover:bg-red-500 group-hover:text-white">
+                      <LogOut size={14} />
                     </div>
-                  </div>
 
-                  {/* Menu items */}
-                  <div className="space-y-0.5">
-                    <button
-                      onClick={() => navigate("/settings")}
-                      className="w-full cursor-pointer"
-                    >
-                      <DropdownItem icon={<User size={16} />} label="Profile" />
-                    </button>
-                    <button
-                      onClick={() => navigate("/settings/security")}
-                      className="w-full cursor-pointer"
-                    >
-                      <DropdownItem
-                        icon={<ShieldCheck size={16} />}
-                        label="Security & Keys"
-                      />
-                    </button>
-                    <button
-                      onClick={() => navigate("/billing/subscriptions")}
-                      className="w-full cursor-pointer"
-                    >
-                      <DropdownItem
-                        icon={<CreditCard size={16} />}
-                        label="Billing & Plan"
-                      />
-                    </button>
-
-                    <div className="h-px bg-slate-200/60 my-1.5 mx-2" />
-
-                    <button
-                      onClick={() => logout.mutate()}
-                      className="w-full cursor-pointer flex items-center gap-3 px-3.5 py-3 text-[12px] font-bold text-red-500 hover:bg-red-50 rounded-xl transition-all group"
-                    >
-                      <div className="p-1.5 bg-red-50 group-hover:bg-red-500 group-hover:text-white transition-colors rounded-lg">
-                        <LogOut size={14} />
-                      </div>
-                      Sign Out
-                    </button>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+                    {logout.isPending ? "Signing Out..." : "Sign Out"}
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -207,13 +247,25 @@ export default function Navbar({ isSidebarOpen, onMenuClick }) {
   );
 }
 
-function DropdownItem({ icon, label }) {
+function DropdownItem({ icon, label, onClick }) {
   return (
-    <div className="w-full flex items-center gap-3 px-3.5 py-3 text-[12px] font-bold text-slate-600 hover:bg-indigo-50 hover:text-indigo-700 rounded-xl transition-all duration-200 group">
-      <span className="text-slate-400 group-hover:text-indigo-500 transition-colors shrink-0">
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="
+        group flex w-full items-center gap-3
+        rounded-xl px-3.5 py-3 text-left
+        text-[12px] font-bold text-slate-600
+        transition-colors duration-150
+        hover:bg-indigo-50 hover:text-indigo-700
+      "
+    >
+      <span className="shrink-0 text-slate-400 transition-colors group-hover:text-indigo-500">
         {icon}
       </span>
+
       {label}
-    </div>
+    </button>
   );
 }

@@ -3,7 +3,7 @@ import Features from "./Features";
 import BusyFaq from "./BusyFaq";
 import BusyPlans from "./BusyPlans";
 import Review from "./Review";
-import Navbar from "../../Navbar";
+import Navbar from "../../LandingPageNavbar";
 import Footer from "../../Footer";
 import { Helmet } from "react-helmet-async";
 

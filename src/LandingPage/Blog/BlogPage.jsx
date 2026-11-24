@@ -1,31 +1,11 @@
 import React from "react";
-import { motion } from "framer-motion";
 import Banner from "./Banner";
 import BlogListing from "./BlogListing";
-import Navbar from "../Navbar";
+import Navbar from "../LandingPageNavbar";
 import Footer from "../Footer";
 import { Helmet } from "react-helmet-async";
 
 export default function BlogPage() {
-  // Page fade-in animation
-  const pageVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { duration: 0.5, ease: "easeOut" },
-    },
-  };
-
-  // Slide-up animation for content
-  const slideUpVariants = {
-    hidden: { opacity: 0, y: 30 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.2 },
-    },
-  };
-
   return (
     <>
       <Helmet>
@@ -41,31 +21,25 @@ export default function BlogPage() {
           href="https://cloudedata.com/cloud-hosting-blog"
         />
       </Helmet>
+
+      <style>{`
+        @keyframes blogFadeIn {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .blog-animate-in {
+          animation: blogFadeIn 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+      `}</style>
+
       <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-100 font-sans flex flex-col selection:bg-indigo-200/50">
         <Navbar />
-
-        {/* Main Content */}
-        <motion.main
-          className="flex-grow"
-          variants={pageVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          {/* Hero Banner Section */}
+        <main className="flex-grow blog-animate-in">
           <Banner />
-
-          {/* Blog Listing Section */}
-          <motion.div
-            variants={slideUpVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, margin: "-50px" }}
-          >
+          <div className="blog-animate-in" style={{ animationDelay: "0.2s" }}>
             <BlogListing />
-          </motion.div>
-        </motion.main>
-
-        {/* Global Footer */}
+          </div>
+        </main>
         <Footer />
       </div>
     </>

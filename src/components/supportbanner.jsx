@@ -90,7 +90,7 @@ export default function SupportSection() {
             {/* Image card */}
             <div className="overflow-hidden rounded-3xl bg-white shadow-xl ring-1 ring-slate-100">
               <img
-                src="/support.png"
+                src="/support.webp"
                 alt="Customer Support"
                 className="h-full w-full object-cover"
                 style={{ aspectRatio: "4/3" }}

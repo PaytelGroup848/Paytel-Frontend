@@ -1,174 +1,183 @@
-import { useEffect, useRef, createContext, useContext } from "react";
 import {
-  motion,
-  useScroll,
-  useSpring,
-  useInView,
-  useTransform,
-  AnimatePresence,
-} from "framer-motion";
-import Navbar from "../navbar";
+  useEffect,
+  lazy,
+  Suspense,
+  useRef,
+  useState,
+  createContext,
+  useContext,
+} from "react";
+import Navbar from "../LandingPageNavbar";
 import Banner from "./DemoBanner";
-import Review from "./Review";
-import BusinessCard from "./businessCard";
-import Services from "./Services";
-import PlansAndPricing from "./PlansAndPricing";
-import ContactCard from "./ContactCard";
-import ComparisonTable from "./comparePlans";
-import Footer from "../Footer";
-import SuccessBanner from "./successStories";
-import MoneyBack from "../../components/moneyback";
-import OfferBanner from "../../components/banneroff";
 import TrustBadge from "./Trusted";
-import ImageOnly from "../../components/dashboardImage";
-import FAQ from "./Faq";
-import SupportSection from "../../components/supportbanner";
 import { Helmet } from "react-helmet-async";
 
-function ScrollProgressBar() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001,
-  });
-
-  return (
-    <motion.div
-      style={{ scaleX }}
-      className="fixed top-0 left-0 right-0 h-[2.5px] z-[9999] origin-left"
-      style={{
-        scaleX,
-        background: "linear-gradient(90deg, #6366f1, #3b82f6, #06b6d4)",
-        transformOrigin: "0%",
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        height: "2.5px",
-        zIndex: 9999,
-      }}
-    />
-  );
-}
-
-const VARIANTS = {
-  fadeUp: {
-    hidden: { opacity: 0, y: 48 },
-    visible: { opacity: 1, y: 0 },
-  },
-  fadeIn: {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1 },
-  },
-  slideLeft: {
-    hidden: { opacity: 0, x: -60 },
-    visible: { opacity: 1, x: 0 },
-  },
-  slideRight: {
-    hidden: { opacity: 0, x: 60 },
-    visible: { opacity: 1, x: 0 },
-  },
-  scaleUp: {
-    hidden: { opacity: 0, scale: 0.93 },
-    visible: { opacity: 1, scale: 1 },
-  },
-  clipReveal: {
-    hidden: { opacity: 0, clipPath: "inset(0 0 100% 0)" },
-    visible: { opacity: 1, clipPath: "inset(0 0 0% 0)" },
-  },
+// Loaders are kept in one place so the same import() can be used both for
+// React.lazy and for prefetching (the bundler reuses the same chunk).
+const loaders = {
+  Review: () => import("./Review"),
+  BusinessCard: () => import("./businessCard"),
+  Services: () => import("./Services"),
+  PlansAndPricing: () => import("./PlansAndPricing"),
+  ContactCard: () => import("./ContactCard"),
+  ComparisonTable: () => import("./comparePlans"),
+  Footer: () => import("../Footer"),
+  SuccessBanner: () => import("./successStories"),
+  MoneyBack: () => import("../../components/moneyback"),
+  ImageOnly: () => import("../../components/dashboardImage"),
+  FAQ: () => import("./Faq"),
+  SupportSection: () => import("../../components/supportbanner"),
 };
 
-function SectionReveal({
-  children,
-  variant = "fadeUp",
-  delay = 0,
-  duration = 0.7,
-  threshold = 0.12,
-  className = "",
-}) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: threshold });
+// Lazy load below-the-fold sections
+const Review = lazy(loaders.Review);
+const BusinessCard = lazy(loaders.BusinessCard);
+const Services = lazy(loaders.Services);
+const PlansAndPricing = lazy(loaders.PlansAndPricing);
+const ContactCard = lazy(loaders.ContactCard);
+const ComparisonTable = lazy(loaders.ComparisonTable);
+const Footer = lazy(loaders.Footer);
+const SuccessBanner = lazy(loaders.SuccessBanner);
+const MoneyBack = lazy(loaders.MoneyBack);
+const ImageOnly = lazy(loaders.ImageOnly);
+const FAQ = lazy(loaders.FAQ);
+const SupportSection = lazy(loaders.SupportSection);
 
-  return (
-    <motion.div
-      ref={ref}
-      variants={VARIANTS[variant]}
-      initial="hidden"
-      animate={isInView ? "visible" : "hidden"}
-      transition={{
-        duration,
-        delay,
-        ease: [0.22, 1, 0.36, 1],
-      }}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
+const GLOBAL_CSS = `
+  html { scroll-behavior: smooth; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .animate-fade-up {
+    animation: fadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    opacity: 0;
+  }
+  .section-divider {
+    height: 1px;
+    width: 100%;
+    max-width: 1024px;
+    margin: 0 auto;
+    background: linear-gradient(90deg, transparent, rgba(99,102,241,0.15) 20%, rgba(99,102,241,0.25) 50%, rgba(99,102,241,0.15) 80%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .animate-fade-up { animation: none; opacity: 1; }
+  }
+`;
+
+// ── Scroll gate ─────────────────────────────────────────────────────────────
+// Below-the-fold sections (Plans, Reviews, FAQ...) are NOT requested on first
+// load, even if they are close to the viewport. They start loading only after
+// the user's first scroll / wheel / touch-move / key press.
+const ScrolledContext = createContext(false);
+
+// Search-engine bots never scroll, so let them load everything (SEO safety).
+const IS_CRAWLER =
+  typeof navigator !== "undefined" &&
+  /bot|crawl|spider|slurp/i.test(navigator.userAgent);
+
+function useHasScrolled() {
+  const [scrolled, setScrolled] = useState(IS_CRAWLER);
+
+  useEffect(() => {
+    if (scrolled) return;
+
+    const events = ["scroll", "wheel", "touchmove", "keydown"];
+    const onFirst = () => setScrolled(true);
+
+    events.forEach((e) =>
+      window.addEventListener(e, onFirst, { passive: true, once: true }),
+    );
+
+    return () => events.forEach((e) => window.removeEventListener(e, onFirst));
+  }, [scrolled]);
+
+  return scrolled;
 }
 
 function SectionDivider() {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true, amount: 0.5 });
-
   return (
-    <div
-      ref={ref}
-      className="flex items-center justify-center py-2 px-6 sm:px-12 overflow-hidden"
-    >
-      <motion.div
-        initial={{ scaleX: 0, opacity: 0 }}
-        animate={isInView ? { scaleX: 1, opacity: 1 } : {}}
-        transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
-        className="h-px w-full max-w-5xl origin-left"
-        style={{
-          background:
-            "linear-gradient(90deg, transparent, rgba(99,102,241,0.15) 20%, rgba(99,102,241,0.25) 50%, rgba(99,102,241,0.15) 80%, transparent)",
-        }}
-      />
+    <div className="flex items-center justify-center py-2 px-6 sm:px-12">
+      <div className="section-divider" />
     </div>
   );
 }
 
-function ParallaxSection({ children, speed = 0.08, className = "" }) {
+// Loads a section just before it scrolls into view.
+// `minHeight` reserves space so content below does not jump (CLS).
+function LazySection({ children, minHeight = 400 }) {
+  const hasScrolled = useContext(ScrolledContext);
+  const [inView, setInView] = useState(false);
   const ref = useRef(null);
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start end", "end start"],
-  });
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", `${speed * 100}%`]);
-  const smoothY = useSpring(y, { stiffness: 80, damping: 20 });
+  // Render only when near the viewport AND the user has scrolled
+  const isVisible = inView && hasScrolled;
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+
+    if (!("IntersectionObserver" in window)) {
+      setInView(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "600px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
-    <motion.div ref={ref} style={{ y: smoothY }} className={className}>
-      {children}
-    </motion.div>
+    <div ref={ref} style={isVisible ? undefined : { minHeight }}>
+      {isVisible && (
+        <Suspense fallback={<div style={{ minHeight }} />}>{children}</Suspense>
+      )}
+    </div>
   );
 }
 
-const pageVariants = {
-  initial: { opacity: 0 },
-  animate: {
-    opacity: 1,
-    transition: {
-      duration: 0.6,
-      ease: [0.22, 1, 0.36, 1],
-      staggerChildren: 0.08,
-    },
-  },
-};
+
+function usePrefetchOnInteraction() {
+  useEffect(() => {
+    const events = ["scroll", "pointerdown", "keydown", "touchstart"];
+    let started = false;
+
+    const cleanup = () =>
+      events.forEach((e) => window.removeEventListener(e, start));
+
+    function start() {
+      if (started) return;
+      started = true;
+      cleanup();
+
+      const prefetchAll = () =>
+        Object.values(loaders).forEach((load) => load().catch(() => {}));
+
+      if ("requestIdleCallback" in window) {
+        window.requestIdleCallback(prefetchAll);
+      } else {
+        setTimeout(prefetchAll, 200);
+      }
+    }
+
+    events.forEach((e) => window.addEventListener(e, start, { passive: true }));
+
+    return cleanup;
+  }, []);
+}
 
 export default function HomePage() {
-  useEffect(() => {
-    const originalOverflow = document.documentElement.style.overflowX;
-    document.documentElement.style.overflowX = "hidden";
-    document.body.style.overflowX = "hidden";
-    return () => {
-      document.documentElement.style.overflowX = originalOverflow;
-      document.body.style.overflowX = "";
-    };
-  }, []);
+  usePrefetchOnInteraction();
+  const hasScrolled = useHasScrolled();
 
   return (
     <>
@@ -180,114 +189,71 @@ export default function HomePage() {
         />
         <link rel="canonical" href="https://cloudedata.com/" />
       </Helmet>
-      <div className="w-full overflow-x-clip">
-        <style>{`
-        *, *::before, *::after { box-sizing: border-box; }
-        html, body { max-width: 100vw; overflow-x: hidden; }
-        img, video, iframe, table { max-width: 100%; height: auto; }
 
-        /* Smooth scroll for the whole page */
-        html { scroll-behavior: smooth; }
+      {/* overflow-x-clip stops sideways scroll without creating a scroll
+          container (no JS needed, and position: sticky keeps working) */}
+      <ScrolledContext.Provider value={hasScrolled}>
+        <div className="w-full overflow-x-clip">
+          <style>{GLOBAL_CSS}</style>
+          <Navbar />
 
-        /* Reduced motion respect */
-        @media (prefers-reduced-motion: reduce) {
-          *, *::before, *::after {
-            animation-duration: 0.01ms !important;
-            transition-duration: 0.01ms !important;
-          }
-        }
-      `}</style>
+          <main className="relative z-0 w-full">
+            {/* Above-the-fold content (loads immediately) */}
+            <Banner />
+            <TrustBadge />
+            <SectionDivider />
 
-        {/* Scroll progress bar */}
-        <ScrollProgressBar />
+            {/* Below-the-fold content */}
+            <LazySection minHeight={700}>
+              <PlansAndPricing />
+            </LazySection>
+            <SectionDivider />
 
-        <Navbar />
+            <LazySection minHeight={300}>
+              <MoneyBack />
+            </LazySection>
+            <SectionDivider />
 
-        {/* ── Page entry ── */}
-        <motion.main
-          variants={pageVariants}
-          initial="initial"
-          animate="animate"
-          className="relative z-0 w-full overflow-x-hidden"
-        >
-          {/* Banner — no reveal, it's the hero, loads immediately */}
-          <Banner />
-          <TrustBadge />
+            <LazySection minHeight={500}>
+              <Review />
+            </LazySection>
+            <SectionDivider />
 
-          <SectionDivider />
+            <LazySection minHeight={700}>
+              <ComparisonTable />
+            </LazySection>
+            <SectionDivider />
 
-          {/* Plans & Pricing */}
-          <SectionReveal variant="fadeUp" delay={0.05}>
-            <PlansAndPricing />
-          </SectionReveal>
+            <LazySection minHeight={400}>
+              <ImageOnly />
+            </LazySection>
 
-          <SectionDivider />
+            <LazySection minHeight={600}>
+              <Services />
+            </LazySection>
+            <SectionDivider />
 
-          {/* Money Back */}
-          <SectionReveal variant="scaleUp" delay={0.05} duration={0.65}>
-            <MoneyBack />
-          </SectionReveal>
-
-          <SectionDivider />
-
-          {/* Reviews */}
-          <SectionReveal variant="fadeUp" delay={0.05}>
-            <Review />
-          </SectionReveal>
-
-          <SectionDivider />
-
-          {/* Comparison Table */}
-          <SectionReveal variant="fadeIn" duration={0.8} delay={0.05}>
-            <ComparisonTable />
-          </SectionReveal>
-          <SectionDivider />
-
-          <SectionReveal variant="fadeUp" delay={0.05}>
-            <ImageOnly />
-          </SectionReveal>
-
-          {/* Services */}
-          <SectionReveal variant="slideLeft" delay={0.05}>
-            <Services />
-          </SectionReveal>
-
-          <SectionDivider />
-
-          {/* Success Stories — subtle parallax depth */}
-          <ParallaxSection speed={0.04}>
-            <SectionReveal variant="fadeUp" delay={0.05}>
+            <LazySection minHeight={500}>
               <SuccessBanner />
-            </SectionReveal>
-          </ParallaxSection>
+            </LazySection>
+            <SectionDivider />
 
-          <SectionDivider />
+            <LazySection minHeight={400}>
+              <BusinessCard />
+            </LazySection>
 
-          {/* Business Card */}
-          <SectionReveal variant="scaleUp" delay={0.05} duration={0.65}>
-            <BusinessCard />
-          </SectionReveal>
+            <LazySection minHeight={300}>
+              <SupportSection />
+            </LazySection>
+          </main>
 
-          <SupportSection />
-        </motion.main>
-
-        {/* Contact & Footer */}
-        <SectionReveal variant="fadeUp" delay={0.05}>
-          <ContactCard />
-        </SectionReveal>
-
-        <SectionReveal variant="fadeUp" delay={0.05}>
-          <OfferBanner />
-        </SectionReveal>
-
-        <SectionReveal variant="fadeUp" delay={0.05}>
-          <FAQ />
-        </SectionReveal>
-
-        <SectionReveal variant="fadeIn" duration={0.5}>
-          <Footer />
-        </SectionReveal>
-      </div>
+          <LazySection minHeight={900}>
+            <ContactCard />
+            <FAQ />
+            <Footer />
+          </LazySection>
+        </div>
+      </ScrolledContext.Provider>
     </>
   );
 }

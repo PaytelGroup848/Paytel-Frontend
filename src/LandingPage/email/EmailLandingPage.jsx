@@ -1,4 +1,4 @@
-import Navbar from "../Navbar";
+import Navbar from "../LandingPageNavbar";
 import Footer from "../Footer";
 import EmailPlansPage from "../../pages/Emails/EmailPlan";
 import { Helmet } from "react-helmet-async";

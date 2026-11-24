@@ -1,55 +1,114 @@
-import { useState, useCallback, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import axios from "axios";
-import clsx from "clsx";
-import {
-  ArrowRight,
-  Globe,
-  Headphones,
-  LockKeyhole,
-  Search,
-  ChevronDown,
-  Check,
-  AlertCircle,
-  User,
-  Mail,
-  Package,
-  MessageSquare,
-  Phone,
-} from "lucide-react";
+import { useState, useCallback, useRef, useEffect, memo } from "react";
 
-// ── Fonts (injected once) ────────────────────────────────────────────
-if (typeof document !== "undefined" && !document.getElementById("quote-form-fonts")) {
-  const link = document.createElement("link");
-  link.id = "quote-form-fonts";
-  link.rel = "stylesheet";
-  link.href =
-    "https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;600&display=swap";
-  document.head.appendChild(link);
-}
+/* ─────────────────────────────────────────────
+   Fonts — REMOVED dynamic injection.
+   DM Sans / JetBrains Mono ko root layout ya
+   index.html ke <head> me load karo (preconnect +
+   preload ke saath). Ab fallback system fonts
+   use ho rahe hain — zero render-blocking.
+   ───────────────────────────────────────────── */
+const FONT = "'DM Sans', 'Inter', system-ui, -apple-system, sans-serif";
+const MONO = "'JetBrains Mono', 'Fira Code', ui-monospace, monospace";
 
-const FONT = "'DM Sans', 'Inter', system-ui, sans-serif";
-const MONO = "'JetBrains Mono', 'Fira Code', monospace";
-
-// ── Data ─────────────────────────────────────────────────────────────
+/* ─────────────────────────────────────────────
+   Data
+   ───────────────────────────────────────────── */
 const COUNTRIES = [
-  { name: "India", code: "+91", countryCode: "IN", length: 10, pattern: /^[6-9]/ },
+  {
+    name: "India",
+    code: "+91",
+    countryCode: "IN",
+    length: 10,
+    pattern: /^[6-9]/,
+  },
   { name: "USA", code: "+1", countryCode: "US", length: 10, pattern: /^[2-9]/ },
   { name: "UK", code: "+44", countryCode: "GB", length: 10, pattern: /^[1-9]/ },
   { name: "UAE", code: "+971", countryCode: "AE", length: 9, pattern: /^5/ },
-  { name: "Australia", code: "+61", countryCode: "AU", length: 9, pattern: /^[2-9]/ },
-  { name: "Canada", code: "+1", countryCode: "CA", length: 10, pattern: /^[2-9]/ },
-  { name: "Germany", code: "+49", countryCode: "DE", length: 10, pattern: /^[1-9]/ },
-  { name: "Singapore", code: "+65", countryCode: "SG", length: 8, pattern: /^[3689]/ },
-  { name: "Bangladesh", code: "+880", countryCode: "BD", length: 10, pattern: /^1/ },
+  {
+    name: "Australia",
+    code: "+61",
+    countryCode: "AU",
+    length: 9,
+    pattern: /^[2-9]/,
+  },
+  {
+    name: "Canada",
+    code: "+1",
+    countryCode: "CA",
+    length: 10,
+    pattern: /^[2-9]/,
+  },
+  {
+    name: "Germany",
+    code: "+49",
+    countryCode: "DE",
+    length: 10,
+    pattern: /^[1-9]/,
+  },
+  {
+    name: "Singapore",
+    code: "+65",
+    countryCode: "SG",
+    length: 8,
+    pattern: /^[3689]/,
+  },
+  {
+    name: "Bangladesh",
+    code: "+880",
+    countryCode: "BD",
+    length: 10,
+    pattern: /^1/,
+  },
   { name: "Nepal", code: "+977", countryCode: "NP", length: 10, pattern: /^9/ },
-  { name: "Sri Lanka", code: "+94", countryCode: "LK", length: 9, pattern: /^7/ },
-  { name: "Pakistan", code: "+92", countryCode: "PK", length: 10, pattern: /^3/ },
-  { name: "Saudi Arabia", code: "+966", countryCode: "SA", length: 9, pattern: /^5/ },
-  { name: "France", code: "+33", countryCode: "FR", length: 9, pattern: /^[1-9]/ },
-  { name: "Japan", code: "+81", countryCode: "JP", length: 10, pattern: /^[0-9]/ },
-  { name: "Malaysia", code: "+60", countryCode: "MY", length: 9, pattern: /^[1-9]/ },
-  { name: "South Africa", code: "+27", countryCode: "ZA", length: 9, pattern: /^[1-9]/ },
+  {
+    name: "Sri Lanka",
+    code: "+94",
+    countryCode: "LK",
+    length: 9,
+    pattern: /^7/,
+  },
+  {
+    name: "Pakistan",
+    code: "+92",
+    countryCode: "PK",
+    length: 10,
+    pattern: /^3/,
+  },
+  {
+    name: "Saudi Arabia",
+    code: "+966",
+    countryCode: "SA",
+    length: 9,
+    pattern: /^5/,
+  },
+  {
+    name: "France",
+    code: "+33",
+    countryCode: "FR",
+    length: 9,
+    pattern: /^[1-9]/,
+  },
+  {
+    name: "Japan",
+    code: "+81",
+    countryCode: "JP",
+    length: 10,
+    pattern: /^[0-9]/,
+  },
+  {
+    name: "Malaysia",
+    code: "+60",
+    countryCode: "MY",
+    length: 9,
+    pattern: /^[1-9]/,
+  },
+  {
+    name: "South Africa",
+    code: "+27",
+    countryCode: "ZA",
+    length: 9,
+    pattern: /^[1-9]/,
+  },
 ];
 
 const SERVICE_OPTIONS = [
@@ -65,7 +124,96 @@ const SERVICE_OPTIONS = [
 const IMAGE_HOLD_MS = 4500;
 const CARD_HOLD_MS = 12000;
 
-// ── Helpers ──────────────────────────────────────────────────────────
+/* ─────────────────────────────────────────────
+   Shared inline icon — no lucide-react
+   ───────────────────────────────────────────── */
+const Icon = memo(({ name, size = 14, className = "" }) => {
+  const paths = {
+    arrow: (
+      <>
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="2" y1="12" x2="22" y2="12" />
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+      </>
+    ),
+    headphones: (
+      <path d="M3 18v-6a9 9 0 0 1 18 0v6M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
+    ),
+    lock: (
+      <>
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="8" />
+        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+      </>
+    ),
+    chevron: <polyline points="6 9 12 15 18 9" />,
+    check: <polyline points="20 6 9 17 4 12" />,
+    alert: (
+      <>
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </>
+    ),
+    user: (
+      <>
+        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+        <circle cx="12" cy="7" r="4" />
+      </>
+    ),
+    mail: (
+      <>
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+      </>
+    ),
+    package: (
+      <>
+        <line x1="16.5" y1="9.4" x2="7.5" y2="4.21" />
+        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+        <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+        <line x1="12" y1="22.08" x2="12" y2="12" />
+      </>
+    ),
+    message: (
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+    ),
+    phone: (
+      <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
+    ),
+  };
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {paths[name]}
+    </svg>
+  );
+});
+
+/* ─────────────────────────────────────────────
+   Helpers
+   ───────────────────────────────────────────── */
 function FlagEmoji({ code = "IN" }) {
   const emoji = code
     .toUpperCase()
@@ -84,13 +232,15 @@ function validateField(name, value, country) {
       return "";
     case "email":
       if (!value.trim()) return "Email is required";
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) return "Enter a valid email";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))
+        return "Enter a valid email";
       return "";
     case "mobile":
       if (!value) return "Phone number is required";
       if (value.length !== country.length)
         return `Enter a ${country.length}-digit number for ${country.name}`;
-      if (!country.pattern.test(value)) return "Invalid number for this country";
+      if (!country.pattern.test(value))
+        return "Invalid number for this country";
       return "";
     case "service":
       if (!value) return "Please select a service";
@@ -100,7 +250,24 @@ function validateField(name, value, country) {
   }
 }
 
-// ── Image view – now ultra clean ──────────────────────────────────────
+const cn = (...args) => args.filter(Boolean).join(" ");
+
+
+const ErrorText = memo(({ error, touched }) => {
+  if (!error || !touched) return null;
+  return (
+    <p
+      className="mt-0.5 text-[10px] font-medium text-red-500"
+      style={{ animation: "quoteFormSlideDown 0.15s ease-out both" }}
+    >
+      {error}
+    </p>
+  );
+});
+
+/* ─────────────────────────────────────────────
+   Image view
+   ───────────────────────────────────────────── */
 function ImageView({ onShowForm }) {
   return (
     <button
@@ -110,19 +277,27 @@ function ImageView({ onShowForm }) {
       className="h-full w-full block focus:outline-none"
     >
       <img
-        src="/vpsWEB.jpg"
+        src="/vpsWEB.webp"
         alt="Global data center server racks"
         className="h-full w-full object-cover"
         loading="eager"
+        decoding="async"
       />
-      {/* No overlay – just the image */}
     </button>
   );
 }
 
-// ── Form card (unchanged) ────────────────────────────────────────────
+/* ─────────────────────────────────────────────
+   Form card
+   ───────────────────────────────────────────── */
 function FormCard({ onShowImage, onInteract }) {
-  const [form, setForm] = useState({ name: "", email: "", mobile: "", service: "", message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    mobile: "",
+    service: "",
+    message: "",
+  });
   const [country, setCountry] = useState(COUNTRIES[0]);
   const [countryOpen, setCountryOpen] = useState(false);
   const [countrySearch, setCountrySearch] = useState("");
@@ -147,7 +322,7 @@ function FormCard({ onShowImage, onInteract }) {
   const filteredCountries = COUNTRIES.filter(
     (c) =>
       c.name.toLowerCase().includes(countrySearch.toLowerCase()) ||
-      c.code.includes(countrySearch)
+      c.code.includes(countrySearch),
   );
 
   const handleChange = useCallback(
@@ -155,23 +330,30 @@ function FormCard({ onShowImage, onInteract }) {
       const { name, value } = e.target;
       onInteract();
       let val = value;
-      if (name === "mobile") val = value.replace(/\D/g, "").slice(0, country.length);
+      if (name === "mobile")
+        val = value.replace(/\D/g, "").slice(0, country.length);
       setForm((p) => ({ ...p, [name]: val }));
       setSuccess("");
       setApiError("");
       setTouched((p) => ({ ...p, [name]: true }));
-      setErrors((p) => ({ ...p, [name]: validateField(name, val, country) }));
+      setErrors((p) => ({
+        ...p,
+        [name]: validateField(name, val, country),
+      }));
     },
-    [country, onInteract]
+    [country, onInteract],
   );
 
   const handleBlur = useCallback(
     (e) => {
       const { name, value } = e.target;
       setTouched((p) => ({ ...p, [name]: true }));
-      setErrors((p) => ({ ...p, [name]: validateField(name, value, country) }));
+      setErrors((p) => ({
+        ...p,
+        [name]: validateField(name, value, country),
+      }));
     },
-    [country]
+    [country],
   );
 
   const handleCountrySelect = useCallback(
@@ -183,7 +365,7 @@ function FormCard({ onShowImage, onInteract }) {
       setErrors((p) => ({ ...p, mobile: "" }));
       onInteract();
     },
-    [onInteract]
+    [onInteract],
   );
 
   const handleSubmit = async (e) => {
@@ -203,15 +385,24 @@ function FormCard({ onShowImage, onInteract }) {
 
     setLoading(true);
     try {
-      const res = await axios.post("https://api.marketing.cloudedata.com/api/public/submit", {
-        name: form.name,
-        email: form.email,
-        phone: `${country.code}${form.mobile}`,
-        product: form.service,
-        message: form.message || "No message provided",
-        country: country.name,
-      });
-      if (res.data.success) {
+      // fetch — replaces axios (~13KB saved)
+      const response = await fetch(
+        "https://api.marketing.cloudedata.com/api/public/submit",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            name: form.name,
+            email: form.email,
+            phone: `${country.code}${form.mobile}`,
+            product: form.service,
+            message: form.message || "No message provided",
+            country: country.name,
+          }),
+        },
+      );
+      const data = await response.json();
+      if (data.success) {
         setSuccess("Thank you! Our experts will reach you shortly.");
         setForm({ name: "", email: "", mobile: "", service: "", message: "" });
         setErrors({});
@@ -233,22 +424,20 @@ function FormCard({ onShowImage, onInteract }) {
   };
 
   const borderCls = (f) =>
-    clsx(
+    cn(
       "border transition-all duration-150",
       state(f) === "err" && "border-red-400 ring-2 ring-red-100",
       state(f) === "ok" && "border-emerald-400 ring-2 ring-emerald-100",
       state(f) === "idle" &&
-        "border-slate-200 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100"
+        "border-slate-200 focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100",
     );
 
-  const baseInput = clsx(
-    "h-11 w-full rounded-xl bg-slate-50 px-3 pr-9 text-[13px] font-medium text-slate-900",
-    "outline-none placeholder:text-slate-400 focus:bg-white transition-colors duration-150"
-  );
+  const baseInput =
+    "h-11 w-full rounded-xl bg-slate-50 px-3 pr-9 text-[13px] font-medium text-slate-900 outline-none placeholder:text-slate-400 focus:bg-white transition-colors duration-150";
 
   return (
     <form
-      className="flex h-full flex-col overflow-y-auto rounded-2xl bg-white/95 backdrop-blur-md p-4 sm:p-6 shadow-2xl shadow-slate-900/10 ring-1 ring-slate-900/5"
+      className="flex h-full flex-col overflow-y-auto rounded-2xl bg-white/95 backdrop-blur-md p-4 sm:p-6 shadow-2xl shadow-slate-900/10 ring-1 ring-slate-900/5 banner-form-scrollbar"
       style={{ fontFamily: FONT }}
       onSubmit={handleSubmit}
       onFocus={onInteract}
@@ -281,40 +470,34 @@ function FormCard({ onShowImage, onInteract }) {
         Share your requirements and our team will recommend the best plan.
       </p>
 
-      {/* Alerts */}
-      <AnimatePresence>
-        {success && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="mb-3 flex gap-2.5 rounded-xl border border-green-200 bg-green-50 p-2.5 text-[12.5px] text-green-800"
-          >
-            <Check size={15} className="mt-0.5 shrink-0" />
-            {success}
-          </motion.div>
-        )}
-        {apiError && (
-          <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="mb-3 flex gap-2.5 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[12.5px] text-red-800"
-          >
-            <AlertCircle size={15} className="mt-0.5 shrink-0" />
-            {apiError}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Alerts — plain conditional, inline CSS animation */}
+      {success && (
+        <div
+          className="mb-3 flex gap-2.5 rounded-xl border border-green-200 bg-green-50 p-2.5 text-[12.5px] text-green-800"
+          style={{ animation: "quoteFormFadeIn 0.2s ease-out both" }}
+        >
+          <Icon name="check" size={15} className="mt-0.5 shrink-0" />
+          {success}
+        </div>
+      )}
+      {apiError && (
+        <div
+          className="mb-3 flex gap-2.5 rounded-xl border border-red-200 bg-red-50 p-2.5 text-[12.5px] text-red-800"
+          style={{ animation: "quoteFormFadeIn 0.2s ease-out both" }}
+        >
+          <Icon name="alert" size={15} className="mt-0.5 shrink-0" />
+          {apiError}
+        </div>
+      )}
 
       {/* Fields */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {/* Name */}
         <div className="min-w-0">
           <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <User size={11} /> Full name *
+            <Icon name="user" size={11} /> Full name *
           </label>
-          <div className={clsx("relative rounded-xl", borderCls("name"))}>
+          <div className={cn("relative rounded-xl", borderCls("name"))}>
             <input
               type="text"
               name="name"
@@ -325,29 +508,30 @@ function FormCard({ onShowImage, onInteract }) {
               autoComplete="name"
               className={baseInput}
             />
-            {state("name") === "ok" && <Check size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />}
-            {state("name") === "err" && <AlertCircle size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-red-400" />}
-          </div>
-          <AnimatePresence>
-            {errors.name && touched.name && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-0.5 text-[10px] font-medium text-red-500"
-              >
-                {errors.name}
-              </motion.p>
+            {state("name") === "ok" && (
+              <Icon
+                name="check"
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500"
+              />
             )}
-          </AnimatePresence>
+            {state("name") === "err" && (
+              <Icon
+                name="alert"
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-400"
+              />
+            )}
+          </div>
+          <ErrorText error={errors.name} touched={touched.name} />
         </div>
 
         {/* Email */}
         <div className="min-w-0">
           <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Mail size={11} /> Email *
+            <Icon name="mail" size={11} /> Email *
           </label>
-          <div className={clsx("relative rounded-xl", borderCls("email"))}>
+          <div className={cn("relative rounded-xl", borderCls("email"))}>
             <input
               type="email"
               name="email"
@@ -358,99 +542,127 @@ function FormCard({ onShowImage, onInteract }) {
               autoComplete="email"
               className={baseInput}
             />
-            {state("email") === "ok" && <Check size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500" />}
-            {state("email") === "err" && <AlertCircle size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-red-400" />}
-          </div>
-          <AnimatePresence>
-            {errors.email && touched.email && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-0.5 text-[10px] font-medium text-red-500"
-              >
-                {errors.email}
-              </motion.p>
+            {state("email") === "ok" && (
+              <Icon
+                name="check"
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-emerald-500"
+              />
             )}
-          </AnimatePresence>
+            {state("email") === "err" && (
+              <Icon
+                name="alert"
+                size={14}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-red-400"
+              />
+            )}
+          </div>
+          <ErrorText error={errors.email} touched={touched.email} />
         </div>
 
         {/* Phone + Country */}
         <div className="min-w-0">
           <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Phone size={11} /> Phone *
+            <Icon name="phone" size={11} /> Phone *
           </label>
           <div className="flex gap-1.5">
             <div className="relative flex-shrink-0" ref={dropRef}>
               <button
                 type="button"
-                onClick={() => { setCountryOpen((o) => !o); setCountrySearch(""); onInteract(); }}
-                className={clsx(
+                onClick={() => {
+                  setCountryOpen((o) => !o);
+                  setCountrySearch("");
+                  onInteract();
+                }}
+                className={cn(
                   "flex h-11 items-center gap-1.5 rounded-xl border bg-slate-50 px-2.5 text-[12px] font-semibold text-slate-700 transition",
                   countryOpen
                     ? "border-indigo-400 bg-white ring-2 ring-indigo-100"
-                    : "border-slate-200 hover:border-slate-300"
+                    : "border-slate-200 hover:border-slate-300",
                 )}
                 style={{ minWidth: 78 }}
+                aria-expanded={countryOpen}
+                aria-haspopup="listbox"
               >
                 <FlagEmoji code={country.countryCode} />
-                <span className="hidden font-mono text-[11px] text-slate-600 sm:inline">{country.code}</span>
-                <ChevronDown size={10} className={clsx("text-slate-400 transition-transform", countryOpen && "rotate-180")} />
+                <span className="hidden font-mono text-[11px] text-slate-600 sm:inline">
+                  {country.code}
+                </span>
+                <Icon
+                  name="chevron"
+                  size={10}
+                  className={cn(
+                    "text-slate-400 transition-transform",
+                    countryOpen && "rotate-180",
+                  )}
+                />
               </button>
 
-              <AnimatePresence>
-                {countryOpen && (
-                  <motion.div
-                    initial={{ opacity: 0, y: -6, scale: 0.97 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: -6, scale: 0.97 }}
-                    transition={{ duration: 0.12 }}
-                    className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
-                  >
-                    <div className="border-b border-slate-100 p-2">
-                      <div className="relative">
-                        <Search size={11} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                        <input
-                          autoFocus
-                          type="text"
-                          value={countrySearch}
-                          onChange={(e) => setCountrySearch(e.target.value)}
-                          placeholder="Search..."
-                          className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-7 pr-2.5 text-[12px] outline-none focus:border-indigo-300"
-                          style={{ fontFamily: FONT }}
-                        />
-                      </div>
+              {/* Dropdown — plain conditional + inline CSS animation */}
+              {countryOpen && (
+                <div
+                  className="absolute left-0 top-[calc(100%+6px)] z-50 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+                  style={{ animation: "quoteFormFadeIn 0.12s ease-out both" }}
+                >
+                  <div className="border-b border-slate-100 p-2">
+                    <div className="relative">
+                      <Icon
+                        name="search"
+                        size={11}
+                        className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400"
+                      />
+                      <input
+                        autoFocus
+                        type="text"
+                        value={countrySearch}
+                        onChange={(e) => setCountrySearch(e.target.value)}
+                        placeholder="Search..."
+                        className="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-7 pr-2.5 text-[12px] outline-none focus:border-indigo-300"
+                        style={{ fontFamily: FONT }}
+                      />
                     </div>
-                    <div className="max-h-44 overflow-y-auto p-1">
-                      {filteredCountries.map((c) => (
-                        <button
-                          key={`${c.code}-${c.name}`}
-                          type="button"
-                          onClick={() => handleCountrySelect(c)}
-                          className={clsx(
-                            "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition",
-                            country.name === c.name
-                              ? "bg-indigo-50 text-indigo-700"
-                              : "text-slate-600 hover:bg-slate-50"
-                          )}
-                          style={{ fontFamily: FONT }}
-                        >
-                          <FlagEmoji code={c.countryCode} />
-                          <span className="flex-1 truncate">{c.name}</span>
-                          <span className="font-mono text-[10px] text-slate-400">{c.code}</span>
-                          {country.name === c.name && <Check size={10} className="text-indigo-600" />}
-                        </button>
-                      ))}
-                      {filteredCountries.length === 0 && (
-                        <p className="py-3 text-center text-[12px] text-slate-400">No results</p>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  </div>
+                  <div className="max-h-44 overflow-y-auto p-1 banner-custom-scrollbar">
+                    {filteredCountries.map((c) => (
+                      <button
+                        key={`${c.code}-${c.name}`}
+                        type="button"
+                        onClick={() => handleCountrySelect(c)}
+                        className={cn(
+                          "flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-[12px] font-medium transition",
+                          country.name === c.name
+                            ? "bg-indigo-50 text-indigo-700"
+                            : "text-slate-600 hover:bg-slate-50",
+                        )}
+                        style={{ fontFamily: FONT }}
+                      >
+                        <FlagEmoji code={c.countryCode} />
+                        <span className="flex-1 truncate">{c.name}</span>
+                        <span className="font-mono text-[10px] text-slate-400">
+                          {c.code}
+                        </span>
+                        {country.name === c.name && (
+                          <Icon
+                            name="check"
+                            size={10}
+                            className="text-indigo-600"
+                          />
+                        )}
+                      </button>
+                    ))}
+                    {filteredCountries.length === 0 && (
+                      <p className="py-3 text-center text-[12px] text-slate-400">
+                        No results
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
             </div>
 
-            <div className={clsx("relative flex-1 rounded-xl", borderCls("mobile"))}>
+            <div
+              className={cn("relative flex-1 rounded-xl", borderCls("mobile"))}
+            >
               <input
                 type="tel"
                 name="mobile"
@@ -460,10 +672,22 @@ function FormCard({ onShowImage, onInteract }) {
                 placeholder={`${country.length} digits`}
                 inputMode="numeric"
                 maxLength={country.length}
-                className={clsx(baseInput, "pr-14")}
+                className={cn(baseInput, "pr-14")}
               />
-              {state("mobile") === "ok" && <Check size={13} className="absolute right-8 top-1/2 -translate-y-1/2 text-emerald-500" />}
-              {state("mobile") === "err" && <AlertCircle size={13} className="absolute right-8 top-1/2 -translate-y-1/2 text-red-400" />}
+              {state("mobile") === "ok" && (
+                <Icon
+                  name="check"
+                  size={13}
+                  className="absolute right-8 top-1/2 -translate-y-1/2 text-emerald-500"
+                />
+              )}
+              {state("mobile") === "err" && (
+                <Icon
+                  name="alert"
+                  size={13}
+                  className="absolute right-8 top-1/2 -translate-y-1/2 text-red-400"
+                />
+              )}
               <span
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-[9px] text-slate-400"
                 style={{ fontFamily: MONO }}
@@ -472,60 +696,56 @@ function FormCard({ onShowImage, onInteract }) {
               </span>
             </div>
           </div>
-          <AnimatePresence>
-            {errors.mobile && touched.mobile && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-0.5 text-[10px] font-medium text-red-500"
-              >
-                {errors.mobile}
-              </motion.p>
-            )}
-          </AnimatePresence>
+          <ErrorText error={errors.mobile} touched={touched.mobile} />
         </div>
 
         {/* Service */}
         <div className="min-w-0">
           <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <Package size={11} /> Service *
+            <Icon name="package" size={11} /> Service *
           </label>
-          <div className={clsx("relative rounded-xl", borderCls("service"))}>
+          <div className={cn("relative rounded-xl", borderCls("service"))}>
             <select
               name="service"
               value={form.service}
               onChange={handleChange}
               onBlur={handleBlur}
-              className={clsx(baseInput, "appearance-none pr-8", !form.service && "text-slate-400")}
+              className={cn(
+                baseInput,
+                "appearance-none pr-8",
+                !form.service && "text-slate-400",
+              )}
               style={{ fontFamily: FONT }}
             >
-              <option value="" disabled>Select a service</option>
+              <option value="" disabled>
+                Select a service
+              </option>
               {SERVICE_OPTIONS.map((s) => (
-                <option key={s} value={s}>{s}</option>
+                <option key={s} value={s}>
+                  {s}
+                </option>
               ))}
             </select>
-            <ChevronDown size={13} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400" />
-            {state("service") === "ok" && <Check size={13} className="absolute right-7 top-1/2 -translate-y-1/2 text-emerald-500" />}
-          </div>
-          <AnimatePresence>
-            {errors.service && touched.service && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="mt-0.5 text-[10px] font-medium text-red-500"
-              >
-                {errors.service}
-              </motion.p>
+            <Icon
+              name="chevron"
+              size={13}
+              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            {state("service") === "ok" && (
+              <Icon
+                name="check"
+                size={13}
+                className="absolute right-7 top-1/2 -translate-y-1/2 text-emerald-500"
+              />
             )}
-          </AnimatePresence>
+          </div>
+          <ErrorText error={errors.service} touched={touched.service} />
         </div>
 
         {/* Message */}
         <div className="min-w-0 sm:col-span-2">
           <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-slate-600">
-            <MessageSquare size={11} />
+            <Icon name="message" size={11} />
             Message
             <span className="font-normal text-slate-400">(optional)</span>
           </label>
@@ -560,12 +780,10 @@ function FormCard({ onShowImage, onInteract }) {
         style={{ fontFamily: FONT }}
       >
         {loading ? (
-          <motion.span animate={{ opacity: [1, 0.4, 1] }} transition={{ duration: 0.9, repeat: Infinity }}>
-            Submitting...
-          </motion.span>
+          <span className="animate-pulse">Submitting...</span>
         ) : (
           <>
-            Request a free quote <ArrowRight size={16} />
+            Request a free quote <Icon name="arrow" size={16} />
           </>
         )}
       </button>
@@ -573,15 +791,21 @@ function FormCard({ onShowImage, onInteract }) {
       {/* Trust badges */}
       <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4">
         {[
-          { Icon: Globe, text: "Global DCs" },
-          { Icon: LockKeyhole, text: "Encrypted" },
-          { Icon: Headphones, text: "24/7 Support" },
-        ].map(({ Icon, text }) => (
-          <div key={text} className="flex flex-col items-center gap-1.5 text-center">
+          { icon: "globe", text: "Global DCs" },
+          { icon: "lock", text: "Encrypted" },
+          { icon: "headphones", text: "24/7 Support" },
+        ].map(({ icon, text }) => (
+          <div
+            key={text}
+            className="flex flex-col items-center gap-1.5 text-center"
+          >
             <div className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-100 bg-slate-50">
-              <Icon size={13} className="text-slate-500" />
+              <Icon name={icon} size={13} className="text-slate-500" />
             </div>
-            <span className="text-[10px] font-semibold text-slate-500" style={{ fontFamily: FONT }}>
+            <span
+              className="text-[10px] font-semibold text-slate-500"
+              style={{ fontFamily: FONT }}
+            >
               {text}
             </span>
           </div>
@@ -591,7 +815,9 @@ function FormCard({ onShowImage, onInteract }) {
   );
 }
 
-// ── Main export – container now clean with subtle border ─────────────
+/* ─────────────────────────────────────────────
+   Main export — CSS-only image/form transition
+   ───────────────────────────────────────────── */
 export default function BannerCard() {
   const [view, setView] = useState("image");
   const [userActive, setUserActive] = useState(false);
@@ -632,31 +858,66 @@ export default function BannerCard() {
       className="relative w-full max-w-[500px] mx-auto h-[540px] sm:h-[600px] rounded-2xl overflow-hidden border border-white/40 bg-white shadow-sm"
       style={{ fontFamily: FONT }}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        {view === "image" ? (
-          <motion.div
-            key="image-view"
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: 1.03 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-          >
-            <ImageView onShowForm={showForm} />
-          </motion.div>
-        ) : (
-          <motion.div
-            key="form-view"
-            className="absolute inset-0"
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -14 }}
-            transition={{ duration: 0.45, ease: "easeInOut" }}
-          >
-            <FormCard onShowImage={showImage} onInteract={handleInteract} />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Scoped keyframes — no global CSS changes */}
+      <style>{`
+        @keyframes quoteFormSlideDown {
+          from { opacity: 0; transform: translateY(-4px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes quoteFormFadeIn {
+          from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+          to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        @keyframes quoteFormViewIn {
+          from { opacity: 0; transform: scale(1.03); }
+          to   { opacity: 1; transform: scale(1); }
+        }
+        @keyframes quoteFormFormIn {
+          from { opacity: 0; transform: translateY(14px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .banner-custom-scrollbar::-webkit-scrollbar { width: 3px; }
+        .banner-custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .banner-custom-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(0,0,0,0.1);
+          border-radius: 10px;
+        }
+        .banner-form-scrollbar::-webkit-scrollbar { width: 4px; }
+        .banner-form-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .banner-form-scrollbar::-webkit-scrollbar-thumb {
+          background: rgba(0,0,0,0.08);
+          border-radius: 10px;
+        }
+      `}</style>
+
+      {/* Both views mounted; opacity/visibility toggles. No AnimatePresence. */}
+      <div
+        className="absolute inset-0"
+        style={{
+          opacity: view === "image" ? 1 : 0,
+          transform: view === "image" ? "scale(1)" : "scale(0.97)",
+          transition: "opacity 400ms ease-in-out, transform 400ms ease-in-out",
+          pointerEvents: view === "image" ? "auto" : "none",
+          animation:
+            view === "image" ? "quoteFormViewIn 0.5s ease-in-out both" : "none",
+        }}
+      >
+        <ImageView onShowForm={showForm} />
+      </div>
+
+      <div
+        className="absolute inset-0"
+        style={{
+          opacity: view === "form" ? 1 : 0,
+          transform: view === "form" ? "translateY(0)" : "translateY(-14px)",
+          transition: "opacity 400ms ease-in-out, transform 400ms ease-in-out",
+          pointerEvents: view === "form" ? "auto" : "none",
+          animation:
+            view === "form" ? "quoteFormFormIn 0.45s ease-in-out both" : "none",
+        }}
+      >
+        <FormCard onShowImage={showImage} onInteract={handleInteract} />
+      </div>
     </div>
   );
 }

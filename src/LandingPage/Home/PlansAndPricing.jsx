@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { motion } from "framer-motion";
 import {
   ArrowRight,
   Check,
@@ -25,15 +24,12 @@ import { useBillingPlans } from "../../hooks/useBilling";
 import { useVpsPlans } from "../../hooks/useVps";
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-// WordPress monthly field — already in rupees (e.g. 61), NOT paise
 const wpPrice = (val) => {
   const n = Number(val);
   if (!n || isNaN(n)) return 0;
-  // If value looks like paise (> 500), convert; else treat as rupees
   return n > 500 ? Math.round(n / 100) : n;
 };
 
-// VPS priceMonthly — in paise, convert to rupees
 const vpsPrice = (val) => {
   const n = Number(val);
   if (!n || isNaN(n)) return 0;
@@ -42,10 +38,9 @@ const vpsPrice = (val) => {
 
 const fmtINR = (n) => `₹${Number(n).toLocaleString("en-IN")}`;
 
-// ─── Hardcoded Tally card ─────────────────────────────────────────────────────
 const TALLY_PLAN = {
   id: "tally",
-  name: "Tally on  Cloud",
+  name: "Tally on Cloud",
   price: "₹299",
   originalPrice: "₹1,495",
   period: "/mo",
@@ -64,33 +59,22 @@ const TALLY_PLAN = {
   route: "/tally-hosting",
 };
 
-// ─── PlanCard — exactly same UI as original Plan.jsx ─────────────────────────
 const PlanCard = ({ plan, index, onCta }) => {
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.08, duration: 0.5, ease: "easeOut" }}
-      viewport={{ once: true, margin: "-10px" }}
-      whileHover={{
-        y: -6,
-        boxShadow: "0 20px 40px -12px rgba(0,0,0,0.08)",
-        transition: { duration: 0.25 },
-      }}
-      className={`relative flex flex-col bg-white rounded-2xl border border-slate-200/80 border-t-[3px] transition-all duration-300 ${
+    <div
+      className={`plan-card-animate relative flex flex-col bg-white rounded-2xl border border-slate-200/80 border-t-[3px] transition-all duration-300 hover:-translate-y-1.5 hover:shadow-xl ${
         plan.popular
           ? "border-t-blue-500 shadow-[0_8px_25px_rgba(59,130,246,0.1)] scale-[1.02] z-10"
           : "border-t-blue-400 shadow-sm"
       }`}
+      style={{ animationDelay: `${index * 0.08}s` }}
     >
-      {/* 80% OFF badge — top right */}
       <div className="absolute top-0 right-0 z-20">
         <span className="me-3 text-green-600 text-[16px] font-bold tracking-wide">
           80% OFF
         </span>
       </div>
 
-      {/* MOST POPULAR ribbon */}
       {plan.popular && (
         <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 z-20">
           <span className="inline-flex items-center gap-1.5 bg-gradient-to-r from-blue-600 to-blue-500 text-white text-[11px] font-semibold px-5 py-1.5 rounded-full shadow-lg shadow-blue-500/30 border-2 border-white tracking-wide">
@@ -100,7 +84,6 @@ const PlanCard = ({ plan, index, onCta }) => {
       )}
 
       <div className="p-5 sm:p-6 flex flex-col flex-1">
-        {/* Name + desc */}
         <div className="mb-5">
           <h3 className="text-xl font-bold text-slate-800 tracking-tight mb-2">
             {plan.name}
@@ -110,7 +93,6 @@ const PlanCard = ({ plan, index, onCta }) => {
           </p>
         </div>
 
-        {/* Pricing */}
         <div className="mb-5">
           <div className="flex items-baseline gap-1.5 mb-4">
             <span className="text-5xl font-bold text-slate-800 tracking-tight">
@@ -120,7 +102,6 @@ const PlanCard = ({ plan, index, onCta }) => {
               {plan.period}
             </span>
           </div>
-          {/* Original price struck through */}
           <div className="flex items-center gap-2 mb-4">
             <span className="text-lg text-slate-900 line-through">
               {plan.originalPrice}
@@ -148,28 +129,23 @@ const PlanCard = ({ plan, index, onCta }) => {
 
         <div className="border-t border-slate-100 mb-4" />
 
-        {/* Features */}
         <ul className="space-y-3 flex-1">
-          {plan.features.map((feature, idx) => {
-            const Icon = feature.icon;
-            return (
-              <li key={idx} className="flex items-center gap-3">
-                <div className="w-5 h-5 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
-                  <Check size={12} className="text-blue-600" strokeWidth={3} />
-                </div>
-                <span className="text-lg text-slate-700 font-bold">
-                  {feature.text}
-                </span>
-              </li>
-            );
-          })}
+          {plan.features.map((feature, idx) => (
+            <li key={idx} className="flex items-center gap-3">
+              <div className="w-5 h-5 rounded-full bg-blue-50 flex items-center justify-center shrink-0">
+                <Check size={12} className="text-blue-600" strokeWidth={3} />
+              </div>
+              <span className="text-lg text-slate-700 font-bold">
+                {feature.text}
+              </span>
+            </li>
+          ))}
         </ul>
       </div>
-    </motion.div>
+    </div>
   );
 };
 
-// ─── Skeleton ─────────────────────────────────────────────────────────────────
 function CardSkeleton() {
   return (
     <div className="rounded-2xl bg-white border border-slate-200 border-t-[3px] border-t-blue-400 overflow-hidden animate-pulse shadow-sm">
@@ -188,11 +164,8 @@ function CardSkeleton() {
   );
 }
 
-// ─── Main component ───────────────────────────────────────────────────────────
 export default function PlansAndPricing() {
   const navigate = useNavigate();
-
-  // WordPress — sabse sasta
   const { data: wpPlans, isLoading: wpLoading } = useBillingPlans();
 
   const cheapestWp = useMemo(() => {
@@ -202,7 +175,6 @@ export default function PlansAndPricing() {
     )[0];
   }, [wpPlans]);
 
-  // Linux VPS — sabse sasta
   const { data: linuxPlans, isLoading: linuxLoading } = useVpsPlans("linux");
   const cheapestLinux = useMemo(() => {
     if (!linuxPlans?.length) return null;
@@ -211,7 +183,6 @@ export default function PlansAndPricing() {
     )[0];
   }, [linuxPlans]);
 
-  // Windows VPS — id: "windows-small"
   const { data: winPlans, isLoading: winLoading } = useVpsPlans("windows");
   const windowsSmall = useMemo(() => {
     if (!winPlans?.length) return null;
@@ -222,11 +193,10 @@ export default function PlansAndPricing() {
 
   const isLoading = wpLoading || linuxLoading || winLoading;
 
-  // ── Build card objects with overridden headings ──────────────────────
   const wpCard = cheapestWp
     ? {
         id: cheapestWp.id || cheapestWp._id,
-        name: "WordPress", // ← custom heading
+        name: "WordPress",
         price: fmtINR(wpPrice(cheapestWp.price)),
         originalPrice: fmtINR(Math.round(wpPrice(cheapestWp.price) / 0.2)),
         period: "/mo",
@@ -255,7 +225,7 @@ export default function PlansAndPricing() {
   const linuxCard = cheapestLinux
     ? {
         id: cheapestLinux.id || cheapestLinux._id,
-        name: "Linux VPS", // ← custom heading
+        name: "Linux VPS",
         price: fmtINR(vpsPrice(cheapestLinux.priceMonthly)),
         originalPrice: fmtINR(
           Math.round(vpsPrice(cheapestLinux.priceMonthly) / 0.2),
@@ -281,7 +251,7 @@ export default function PlansAndPricing() {
   const winCard = windowsSmall
     ? {
         id: windowsSmall.id || windowsSmall._id,
-        name: "Windows VPS", // ← custom heading
+        name: "Windows VPS",
         price: fmtINR(vpsPrice(windowsSmall.priceMonthly)),
         originalPrice: fmtINR(
           Math.round(vpsPrice(windowsSmall.priceMonthly) / 0.2),
@@ -296,7 +266,7 @@ export default function PlansAndPricing() {
           { text: "Admin Access", icon: Lock },
           { text: "DDoS Protected", icon: Shield },
         ],
-        popular: true, // ← windows-small = MOST POPULAR
+        popular: true,
         cta: "Choose Windows",
         type: "windows",
         route: "/vps-hosting",
@@ -316,29 +286,30 @@ export default function PlansAndPricing() {
 
   return (
     <section className="relative w-full bg-[#fafbfc] py-10 md:py-10 overflow-hidden">
+      <style>{`
+        @keyframes planFadeUp {
+          from { opacity: 0; transform: translateY(20px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .plan-animate-up { animation: planFadeUp 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; opacity: 0; }
+        .plan-card-animate { animation: planFadeUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; opacity: 0; }
+      `}</style>
+
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(59,130,246,0.03)_0%,transparent_70%),radial-gradient(circle_at_80%_80%,rgba(99,102,241,0.02)_0%,transparent_50%)] pointer-events-none" />
 
       <div
         className="relative mx-auto"
         style={{ width: "93%", maxWidth: "none" }}
       >
-        {/* Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease: "easeOut" }}
-          viewport={{ once: true }}
-          className="text-center max-w-3xl mx-auto mb-8"
-        >
+        <div className="plan-animate-up text-center max-w-3xl mx-auto mb-8">
           <h2 className="text-5xl md:text-6xl lg:text-6xl font-bold text-slate-800 mb-4 tracking-tight leading-tight">
             Choose your perfect plan
           </h2>
           <p className="text-base md:text-lg text-slate-500 font-normal max-w-xl mx-auto">
             Start free, scale as you grow. No hidden fees, no surprises.
           </p>
-        </motion.div>
+        </div>
 
-        {/* Cards grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-16">
             {[1, 2, 3, 4].map((i) => (
@@ -358,13 +329,9 @@ export default function PlansAndPricing() {
           </div>
         )}
 
-        {/* Bottom CTA */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.4, duration: 0.4 }}
-          viewport={{ once: true }}
-          className="text-center"
+        <div
+          className="plan-animate-up text-center"
+          style={{ animationDelay: "0.4s" }}
         >
           <a
             href="/pricing"
@@ -379,7 +346,7 @@ export default function PlansAndPricing() {
           <p className="text-xs text-slate-400 mt-4 font-normal">
             * Prices exclude applicable taxes. Total calculated at checkout.
           </p>
-        </motion.div>
+        </div>
       </div>
     </section>
   );
