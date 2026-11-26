@@ -1,3 +1,4 @@
+//New App.jsx
 import { lazy, Suspense, useEffect, useState } from "react";
 import {
   Navigate,
@@ -437,17 +438,17 @@ export default function App() {
 
               <Route path="/comingsoon" element={<ComingSoon />} />
             </Route>
-          </Route>
 
-          {/* Super Admin Routes */}
-          <Route path="/superadmin" element={<SuperAdminLayout />}>
-            <Route path="servers" element={<Servers />} />
-            <Route path="instances" element={<AdminInstances />} />
-            <Route path="support" element={<AdminSupport />} />
-            <Route path="users" element={<UserManagement />} />
-            <Route path="products" element={<Products />} />
-            <Route path="invoices" element={<Invoices />} />
-            <Route path="upcomming-renewals" element={<Renewals />} />
+            {/* Super Admin Routes */}
+            <Route path="/superadmin" element={<SuperAdminLayout />}>
+              <Route path="servers" element={<Servers />} />
+              <Route path="instances" element={<AdminInstances />} />
+              <Route path="support" element={<AdminSupport />} />
+              <Route path="users" element={<UserManagement />} />
+              <Route path="products" element={<Products />} />
+              <Route path="invoices" element={<Invoices />} />
+              <Route path="upcomming-renewals" element={<Renewals />} />
+            </Route>
           </Route>
 
           {/* Fallback */}

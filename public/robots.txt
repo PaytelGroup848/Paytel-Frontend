@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+
+# Block admin and private pages
+Disallow: /home
+Disallow: /hosting
+Disallow: /domains
+Disallow: /settings
+Disallow: /plans
+Disallow: /billing
+Disallow: /payment-history
+Disallow: /superadmin
+Disallow: /login
+Disallow: /register
+Disallow: /verify-otp
+Disallow: /forgot-password
+
+# Sitemap location
+Sitemap: https://cloudedata.com/sitemap.xml

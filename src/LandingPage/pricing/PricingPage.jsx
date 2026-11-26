@@ -15,14 +15,26 @@ export default function PricingPage() {
   return (
     <>
       <Helmet>
-        <title>
-          Cloud Hosting Pricing | VPS & Business Solutions | Cloudedata
-        </title>
-        <meta
-          name="description"
-          content="Explore Cloudedata pricing for cloud hosting, VPS, WordPress hosting, business email, and cloud solutions with affordable plans and expert support."
-        />
-        <link rel="canonical" href="https://cloudedata.com/pricing" />
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: "WordPress Hosting",
+            description:
+              "Fully managed, speed-optimized WordPress hosting with daily backups.",
+            brand: {
+              "@type": "Brand",
+              name: "Cloudedata",
+            },
+            offers: {
+              "@type": "Offer",
+              price: "61",
+              priceCurrency: "INR",
+              availability: "https://schema.org/InStock",
+              url: "https://cloudedata.com/wordpress-hosting",
+            },
+          })}
+        </script>
       </Helmet>
       <Navbar />
       <PricingService />
@@ -30,7 +42,7 @@ export default function PricingPage() {
       <CloudePlans />
       {/* <PricingCards /> */}
 
-      <EmailPlanPage/>
+      <EmailPlanPage />
       <BusyPlans />
       <TallyPlans />
       <BenefitsPlan />

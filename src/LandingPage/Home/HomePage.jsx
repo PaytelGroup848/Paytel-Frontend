@@ -188,6 +188,56 @@ export default function HomePage() {
           content="Cloudedata provides secure cloud hosting, VPS, Tally on Cloud, ERP hosting, business email & 24/7 expert support across India."
         />
         <link rel="canonical" href="https://cloudedata.com/" />
+
+        {/* Organization Schema */}
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: "Cloudedata",
+            url: "https://cloudedata.com",
+            logo: "https://cloudedata.com/Cloudedatalogo.svg",
+            description:
+              "Cloudedata provides secure cloud hosting, VPS, Tally on Cloud, ERP hosting, business email & 24/7 expert support across India.",
+            address: {
+              "@type": "PostalAddress",
+              streetAddress:
+                "A-212, First Floor, Okhla Industrial Estate Phase-3",
+              addressLocality: "New Delhi",
+              addressRegion: "Delhi",
+              postalCode: "110020",
+              addressCountry: "IN",
+            },
+            contactPoint: {
+              "@type": "ContactPoint",
+              telephone: "+91-9311472355",
+              contactType: "customer service",
+              availableLanguage: ["English", "Hindi"],
+            },
+            sameAs: [
+              "https://www.facebook.com/Cloudedataa/",
+              "https://www.linkedin.com/company/cloude-data",
+              "https://x.com/CloudeData",
+              "https://www.instagram.com/cloudedata/",
+              "https://www.youtube.com/@Cloudedata",
+            ],
+          })}
+        </script>
+
+        {/* WebSite Schema (Sitelinks Search Box) */}
+        <script type="application/ld+json">
+          {JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: "Cloudedata",
+            url: "https://cloudedata.com",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: "https://cloudedata.com/search?q={search_term_string}",
+              "query-input": "required name=search_term_string",
+            },
+          })}
+        </script>
       </Helmet>
 
       {/* overflow-x-clip stops sideways scroll without creating a scroll
