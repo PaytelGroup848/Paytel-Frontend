@@ -24,6 +24,26 @@ import {
 } from "../../utils/pendingOrder";
 import { metaPixel } from "../../utils/metaPixel";
 
+/* ── Razorpay script loader ── */
+const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+
+const loadRazorpay = () =>
+  new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+
+    // remove any stale/failed script tag before retrying
+    const existing = document.querySelector(`script[src="${RAZORPAY_SRC}"]`);
+    if (existing) existing.remove();
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SRC;
+    script.async = true;
+    script.onload = () => resolve(!!window.Razorpay);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+
 function useWindowSize() {
   const [size, setSize] = useState({
     width: typeof window !== "undefined" ? window.innerWidth : 1200,
@@ -208,6 +228,11 @@ export default function VpsConfigurePage() {
   const createOrder = useCreateOrder();
   const verifyPayment = useVerifyPayment();
 
+  // Preload Razorpay script as soon as the page opens
+  useEffect(() => {
+    loadRazorpay();
+  }, []);
+
   const handleBack = () => navigate(isAuthenticated ? "/vps" : "/vps-cloud");
 
   const monthlyPrice = plan?.priceMonthly || 0;
@@ -286,16 +311,6 @@ export default function VpsConfigurePage() {
   };
 
   const handleCheckout = async () => {
-    // if (!hostname.trim()) {
-    //   toast.error("Please enter a hostname");
-    //   return;
-    // }
-    // if (!rootPassword) {
-    //   toast.error("Please enter a root password");
-    //   return;
-    // }
-    // if (!validatePassword()) return;
-
     if (!isAuthenticated) {
       savePendingOrder({
         service: "vps",
@@ -321,10 +336,15 @@ export default function VpsConfigurePage() {
     }
 
     try {
-      if (!window.Razorpay) {
-        toast.error("Razorpay not loaded — please refresh");
+      // Make sure Razorpay SDK is available (loads on demand if needed)
+      const loaded = await loadRazorpay();
+      if (!loaded || !window.Razorpay) {
+        toast.error(
+          "Payment gateway load nahi ho paya. Internet / ad-blocker check karke dobara try karo.",
+        );
         return;
       }
+
       metaPixel.initiateCheckout();
       const orderData = await createOrder.mutateAsync({
         planId: plan.id || plan._id,
@@ -355,6 +375,9 @@ export default function VpsConfigurePage() {
             navigate("/vps/paid");
           } catch (err) {
             console.error("Verification error:", err);
+            toast.error(
+              "Payment verify nahi ho paya. Agar paisa kat gaya hai to support se contact karo.",
+            );
           }
         },
         prefill: { name: user?.name || "", email: user?.email || "" },

@@ -364,7 +364,9 @@ export default function App() {
 
               <Route path="/settings/*" element={<Settings />} />
               <Route path="/plans" element={<Plans />} />
-              <Route path="/tallyoncloud" element={<TallyOnCloud />} />
+              {/* <Route path="/tallyoncloud" element={<TallyOnCloud />} /> */}
+
+              {/* <Route path="/tally-on-cloud" element={<TallyOnCloud />} /> */}
 
               <Route
                 path="/websites/wordpress/paid"

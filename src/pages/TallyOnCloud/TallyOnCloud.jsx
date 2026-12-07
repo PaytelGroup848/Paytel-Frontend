@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   useTallyPlans,
@@ -19,6 +19,26 @@ import {
   ChevronRight,
   Zap,
 } from "lucide-react";
+
+/* ── Razorpay script loader ── */
+const RAZORPAY_SRC = "https://checkout.razorpay.com/v1/checkout.js";
+
+const loadRazorpay = () =>
+  new Promise((resolve) => {
+    if (typeof window === "undefined") return resolve(false);
+    if (window.Razorpay) return resolve(true);
+
+    // remove any stale/failed script tag before retrying
+    const existing = document.querySelector(`script[src="${RAZORPAY_SRC}"]`);
+    if (existing) existing.remove();
+
+    const script = document.createElement("script");
+    script.src = RAZORPAY_SRC;
+    script.async = true;
+    script.onload = () => resolve(!!window.Razorpay);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
 
 const formatINR = (paise) => `₹${(Number(paise || 0) / 100).toLocaleString()}`;
 
@@ -65,6 +85,8 @@ const calcPrice = (plan, tenure) => {
   return total;
 };
 
+const getPlanId = (plan) => plan?.id || plan?._id;
+
 export default function TallyOnCloud() {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
@@ -77,11 +99,16 @@ export default function TallyOnCloud() {
   const [selectedTenure, setSelectedTenure] = useState(TENURE_OPTIONS[0]);
   const [isProcessing, setIsProcessing] = useState(false);
 
+  // Preload Razorpay script as soon as the page opens
+  useEffect(() => {
+    loadRazorpay();
+  }, []);
+
   const handleBuyNow = async (plan) => {
     if (!isAuthenticated) {
       savePendingOrder({
         service: "tally",
-        planId: plan.id || plan._id,
+        planId: getPlanId(plan),
         planName: plan.name,
         tenure: selectedTenure.key,
         returnPath: "/tally-on-cloud",
@@ -93,17 +120,23 @@ export default function TallyOnCloud() {
       return;
     }
 
-    if (!window.Razorpay) {
-      toast.error("Razorpay not loaded. Please refresh.");
-      return;
-    }
-
     setIsProcessing(true);
     setSelectedPlan(plan);
 
     try {
+      // Make sure Razorpay SDK is available (loads on demand if needed)
+      const loaded = await loadRazorpay();
+      if (!loaded || !window.Razorpay) {
+        toast.error(
+          "Payment gateway load nahi ho paya. Internet / ad-blocker check karke dobara try karo.",
+        );
+        setIsProcessing(false);
+        setSelectedPlan(null);
+        return;
+      }
+
       const orderData = await createOrderMutation.mutateAsync({
-        planId: plan.id || plan._id,
+        planId: getPlanId(plan),
         tenure: selectedTenure.key, // "quarterly" | "half_yearly" | "yearly"
       });
 
@@ -126,6 +159,9 @@ export default function TallyOnCloud() {
             navigate("/payment-history");
           } catch (err) {
             console.error("Verify error:", err);
+            toast.error(
+              "Payment verify nahi ho paya. Agar paisa kat gaya hai to support se contact karo.",
+            );
           } finally {
             setIsProcessing(false);
             setSelectedPlan(null);
@@ -243,12 +279,12 @@ export default function TallyOnCloud() {
                 (plan.priceMonthly || 0) * selectedTenure.quarters;
               const savings = Math.max(0, naiveTotal - totalPrice);
               const isThisProcessing =
-                isProcessing && selectedPlan?._id === (plan.id || plan._id);
+                isProcessing && getPlanId(selectedPlan) === getPlanId(plan);
               const isPopular = idx === 0 && plans.length > 1;
 
               return (
                 <div
-                  key={plan.id || plan._id}
+                  key={getPlanId(plan)}
                   className={`relative bg-white rounded-2xl border overflow-hidden transition-all hover:shadow-xl ${
                     isPopular
                       ? "border-blue-300 shadow-lg shadow-blue-100/70 ring-2 ring-blue-200"
@@ -351,15 +387,11 @@ export default function TallyOnCloud() {
                     {/* CTA */}
                     <button
                       onClick={() => handleBuyNow(plan)}
-                      disabled={
-                        isThisProcessing ||
-                        (isProcessing &&
-                          selectedPlan?._id !== (plan.id || plan._id))
-                      }
+                      disabled={isProcessing}
                       className={`w-full py-3 cursor-pointer rounded-xl text-sm font-black uppercase tracking-wider transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${
                         isPopular
                           ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-200 hover:shadow-xl"
-                          : "bg-green-800 text-white hover:bg-grren-700 shadow-md"
+                          : "bg-green-800 text-white hover:bg-green-700 shadow-md"
                       }`}
                     >
                       {isThisProcessing ? (
