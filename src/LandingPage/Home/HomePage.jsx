@@ -210,7 +210,7 @@ export default function HomePage() {
             },
             contactPoint: {
               "@type": "ContactPoint",
-              telephone: "+91-9311472355",
+              telephone: "+91-9311472357",
               contactType: "customer service",
               availableLanguage: ["English", "Hindi"],
             },

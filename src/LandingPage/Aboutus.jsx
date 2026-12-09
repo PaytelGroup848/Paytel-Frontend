@@ -576,7 +576,7 @@ export default function AboutPage() {
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-4 animate-fade-up delay-200">
               <a
-                href="tel:9311472355"
+                href="tel:9311472357"
                 className="inline-flex items-center gap-2 rounded-xl bg-teal-500 hover:bg-teal-600 px-8 py-3.5 font-semibold text-white shadow-lg shadow-teal-500/30 transition-all"
               >
                 <Phone size={18} />

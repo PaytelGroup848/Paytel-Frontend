@@ -818,7 +818,7 @@ export default function ContactUs() {
                     <Phone size={13} className="text-gray-400" />
 
                     <p className="text-sm font-medium text-gray-700">
-                      +91-9311472355
+                      +91-9311472357
                     </p>
                   </div>
                 </div>

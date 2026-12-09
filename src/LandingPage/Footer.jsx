@@ -98,7 +98,7 @@ const contactDetails = {
   address:
     "A-212, First Floor, Okhla Industrial Estate Phase-3, New Delhi – 110020",
   email: "info@cloudedata.com",
-  phone: "+91-9311472355",
+  phone: "+91-9311472357",
 };
 
 /* ─── Sub-components ─────────────────────────────────────────────────── */
